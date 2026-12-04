@@ -898,3 +898,11 @@ Issue #854 asks for administrator local terminals for CMD / PowerShell without t
 | Tab prioritizes ghost completion | Off | `TerminalBehavior.TabPrioritizesGhostCompletion`; TerminalSettingsPage → TerminalSettingsApplier → terminal-tab key handling. With candidates available, Tab / Shift+Tab cycle and Enter inserts. Otherwise Tab is sent natively. Preview/save apply to existing terminals, cancel rolls back, and the option persists and syncs with the terminal category. |
 
 Directory suggestions independently query the current session filesystem on demand and cache one snapshot for about five seconds. Hiding the file pane stops pane refreshes but does not prevent the read-only completion query requested by typing `cd `, which reads folder names only (no owner or group lookup, no remote command). Unknown cwd or unavailable sources fall back to history and native completion. Alt+Enter is a history-only entry point.
+
+
+### 2026-12-04 Conflict policy precedes resume for new uploads
+
+New uploads consume Transfer.ConflictPolicy before Transfer.ResumeEnabled. A smaller target cannot bypass Ask, Skip or Rename. Per-item write authorization remains runtime state and follows continuation/retry, so failed validation restarts the upload without asking twice. No setting or persisted field is added. Each new batch has independent Overwrite all / Skip all decisions; an unavailable confirmation window reports an error and aborts the batch. Ordinary download and relay resume rules remain as before.
+
+
+At the user's request, this feature branch increments the development version to 0.0.2-dev, with AssemblyVersion/FileVersion 0.0.2. Debug builds ending in -dev keep the debug host version for plugin compatibility checks; Release uses the actual development version. Official releases still inject their version from the tag; this change does not create an official Release.
