@@ -9,7 +9,7 @@
 - 后续改动统一提交并推送到 `feat/continuous-development`，默认推送远端为 `upload-review`。
 - 仅在原始目录 `E:\其他杂项\功能源码\VelaShell` 与 `E:\其他杂项\功能源码\velashell-docs` 操作。
 - 不创建 Git 工作树，也不按任务另建分支；只有用户明确改变此约定时才调整。
-- 测试使用 Debug；需要交付 Release 时，等测试结束后再执行最终 Release 构建。
+- 测试使用 Debug，按用户要求仅做改动相关的定向检查，不主动执行全量回归；需要交付 Release 时，等定向检查结束后再执行最终 Release 构建。
 
 ## 零、红线速查
 
