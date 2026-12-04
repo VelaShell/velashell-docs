@@ -790,3 +790,11 @@ Issue #854 要 CMD / PowerShell 的管理员本地终端,又不能像 Windows 11
 | Tab优先幽灵补全 | 关 | `TerminalBehavior.TabPrioritizesGhostCompletion`；TerminalSettingsPage → TerminalSettingsApplier → 终端标签页按键处理。开且有候选时 Tab / Shift+Tab 循环选择、Enter 填入；关或无候选时 Tab 原生发送。预览/保存对已有终端生效，取消回滚，随终端分类持久化与同步。 |
 
 目录候选独立按需使用当前会话文件系统，缓存一份快照约 5 秒；文件面板隐藏不触发面板刷新，但不禁止用户键入 `cd ` 时的只读补全查询（只读子目录名，不查属主 / 属组、不在对端执行命令）。当前目录未知或来源不可用时回退历史和原生补全。Alt+Enter 为纯命令历史入口。
+
+
+### 2026-12-04 新上传的冲突策略先于续传
+
+新上传先消费 Transfer.ConflictPolicy，再消费 Transfer.ResumeEnabled；目标比源小不能跳过询问、跳过或重命名策略。已确认项目的目标写入许可只保留在运行时并传递给继续／重试，核实失败整份重传不重复询问，不新增设置或持久化字段。新批次独立决定全部覆盖／全部跳过；缺少确认窗口时报错并中止该批次。下载与中转的普通续传规则沿用原有行为。
+
+
+本次功能分支按用户要求将开发版本递增为 0.0.2-dev，AssemblyVersion／FileVersion 为 0.0.2。Debug 的 -dev 构建继续使用调试宿主版本判断插件兼容性，Release 使用实际开发版本；正式发布仍由标签注入版本，本次不创建正式 Release。
