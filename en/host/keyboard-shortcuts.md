@@ -288,6 +288,8 @@ The shared-password list that pops up against the cursor row when a password pro
 | Open the selected folder | `Enter` | — |
 | Refresh the current directory | `F5` | While this pane has focus (not the input field) |
 | Rename the selected entry | `F2` | Only while the list has focus |
+| Confirm rename | `Enter` | While editing a file name inline |
+| Cancel rename | `Esc` | While editing a file name inline |
 | Delete the selected entry (with confirmation) | `Delete` | Only while the list has focus |
 | Clear and collapse the filter box | `Esc` | Only while the filter box has focus |
 | Return from the filter box to the file list | `Enter` | Only while the filter box has focus |
