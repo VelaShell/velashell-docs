@@ -240,6 +240,8 @@ macOS 上改用系统外框与原生红绿灯，见下文「各平台的外框�
 **Win11 Snap Layouts 经 `MainWindow` 的 WndProc 钩子处理 `HTMAXBUTTON`**、
 窗口四周 5px + 四角 10px 自绘缩放抓取区（最大化时关闭）。Windows 上全部对话框同为自绘无边框。
 
+Windows 主窗口普通态通过 `DWMWA_NCRENDERING_POLICY` 显式启用 DWM 原生投影，并保留系统圆角；最大化和全屏时关闭该绘制策略、切为直角。`Win32WindowChrome` 把 `WM_NCPAINT` 与 `WM_NCACTIVATE` 交给系统默认窗口过程，补回 Avalonia `None` 外框会拦截的原生绘制。在原生样式、绘制策略或窗口状态变化结束后合并补应用，并在从托盘重新显示时恢复对应外观。客户区保持不透明、不增加透明边距，也不调用 `DwmExtendFrameIntoClientArea` 延伸玻璃框架。
+
 #### 各平台的外框
 
 透明窗口 + 卡片 16px 边距 + 在边距里自绘 `VelaShadowWindow` 的写法只在 Windows 上成立：DWM 对无边框透明窗口什么都不加。
@@ -249,7 +251,7 @@ Linux 的合成器只知道整个窗口矩形，会沿它描边、切圆角、�
 
 |            | Windows | macOS | Linux 原生 Wayland | Linux X11（含从 Wayland 回退） |
 |------------|---------|-------|--------------------|-------------------------------|
-| 主窗口     | 自绘无边框（同上） | `Full` + `ExtendClientAreaToDecorationsHint`：原生红绿灯、系统圆角与阴影；自绘的三个窗口按钮与缩放抓取区关闭，标题栏左侧给红绿灯让位（全屏时撤掉）、高度跟系统标题栏一致（当前 28pt），红绿灯与标题同一条中线 | 自绘无边框 | 自绘无边框 |
+| 主窗口     | 自绘无边框 + 普通态 DWM 原生投影，无透明边距（同上） | `Full` + `ExtendClientAreaToDecorationsHint`：原生红绿灯、系统圆角与阴影；自绘的三个窗口按钮与缩放抓取区关闭，标题栏左侧给红绿灯让位（全屏时撤掉）、高度跟系统标题栏一致（当前 28pt），红绿灯与标题同一条中线 | 自绘无边框 | 自绘无边框 |
 | 模态对话框 | 透明窗口 + 卡片 16px 边距 + 自绘阴影 | `BorderOnly` + 扩展客户区：系统圆角与阴影、不显示红绿灯、窗口不透明 | `BorderOnly` + 装饰主题 `VelaWaylandWindowDecorations`：Avalonia 画 16px 阴影与 1px 描边，并经 `xdg_surface.set_window_geometry` 告诉合成器真正的窗口范围 | 不透明直角矩形 |
 | 非模态窗口 | 同对话框 | `Full` + 扩展客户区：原生红绿灯，自绘的窗口按钮隐去、标题栏左侧让位 | 同对话框 | 同对话框 |
 

@@ -282,6 +282,15 @@ so Win11 edge snapping works), double-click toggles maximise, **Win11 Snap Layou
 `MainWindow` WndProc hook on `HTMAXBUTTON`**, and there is a self-drawn 5px edge / 10px corner
 resize grip area (disabled while maximised). On Windows every dialog uses the same borderless mode.
 
+In normal state the Windows main window explicitly enables native DWM shadows through
+`DWMWA_NCRENDERING_POLICY` and keeps system-rounded corners. Maximized and full-screen windows
+disable that rendering policy and use square corners. `Win32WindowChrome` passes `WM_NCPAINT`
+and `WM_NCACTIVATE` to the default system window procedure, restoring native rendering intercepted
+by Avalonia's `None` decorations. A coalesced update reapplies the appropriate policy after native
+style, rendering-policy or window-state changes, and when the window is shown again from the tray.
+The client area stays opaque, with no transparent inset
+and no glass frame extended through `DwmExtendFrameIntoClientArea`.
+
 #### Per-platform window frames
 
 A transparent window with a 16px card margin and a self-drawn `VelaShadowWindow` inside that margin
@@ -294,7 +303,7 @@ a square rectangle with no shadow. Each platform therefore uses its own native m
 
 |              | Windows | macOS | Linux, native Wayland | Linux X11 (including fallback from Wayland) |
 |--------------|---------|-------|-----------------------|---------------------------------------------|
-| Main window  | Self-drawn borderless (as above) | `Full` + `ExtendClientAreaToDecorationsHint`: native traffic lights, system corners and shadow; the self-drawn window buttons and resize grips are turned off, and the title bar makes room for the traffic lights on the left (not in full screen) and takes the system title bar height (28pt today) so the traffic lights share its centre line | Self-drawn borderless | Self-drawn borderless |
+| Main window  | Self-drawn borderless + native DWM shadow in normal state, no transparent inset (as above) | `Full` + `ExtendClientAreaToDecorationsHint`: native traffic lights, system corners and shadow; the self-drawn window buttons and resize grips are turned off, and the title bar makes room for the traffic lights on the left (not in full screen) and takes the system title bar height (28pt today) so the traffic lights share its centre line | Self-drawn borderless | Self-drawn borderless |
 | Modal dialog | Transparent window + 16px card margin + self-drawn shadow | `BorderOnly` + extended client area: system corners and shadow, no traffic lights, opaque window | `BorderOnly` + the `VelaWaylandWindowDecorations` decorations theme: Avalonia draws a 16px shadow and a 1px frame, and reports the real window bounds to the compositor through `xdg_surface.set_window_geometry` | Opaque square rectangle |
 | Modeless window | Same as dialogs | `Full` + extended client area: native traffic lights; the self-drawn window buttons are hidden and the title bar makes room on the left | Same as dialogs | Same as dialogs |
 
