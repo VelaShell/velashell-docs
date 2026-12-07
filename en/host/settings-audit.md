@@ -906,3 +906,7 @@ New uploads consume Transfer.ConflictPolicy before Transfer.ResumeEnabled. A sma
 
 
 At the user's request, this feature branch increments the development version to 0.0.2-dev, with AssemblyVersion/FileVersion 0.0.2. Debug builds ending in -dev keep the debug host version for plugin compatibility checks; Release uses the actual development version. Official releases still inject their version from the tag; this change does not create an official Release.
+
+### 2026-12-07 File-browser directory action and development version
+
+“Change terminal to current directory”, immediately to the right of Upload, is a one-shot action with no new setting or persisted field; it does not change Follow terminal directory. When full shell integration confirms an empty shell prompt and there is no pending local input, it sends `cd` and one Enter to the pane's existing terminal. Working-directory reporting alone, a busy terminal or an unknown input state produces a notice without sending. At the user's request, the development version advances from 0.0.2-dev to 0.0.3-dev, with AssemblyVersion/FileVersion 0.0.3. The Debug compatibility version and official tag-injected version rules remain in effect; this delivery commits and pushes the development version.
