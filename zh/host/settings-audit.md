@@ -787,7 +787,7 @@ Issue #854 要 CMD / PowerShell 的管理员本地终端,又不能像 Windows 11
 
 | 设置 | 默认 | 消费与行为 |
 | --- | --- | --- |
-| Tab优先幽灵补全 | 关 | `TerminalBehavior.TabPrioritizesGhostCompletion`；TerminalSettingsPage → TerminalSettingsApplier → 终端标签页按键处理。开且有候选时 Tab / Shift+Tab 循环选择、Enter 填入；关或无候选时 Tab 原生发送。预览/保存对已有终端生效，取消回滚，随终端分类持久化与同步。 |
+| Tab优先幽灵补全 | 关 | `TerminalBehavior.TabPrioritizesGhostCompletion`；TerminalSettingsPage → TerminalSettingsApplier → 终端标签页按键处理。开启时单项由 Tab / Shift+Tab 直接填入，多项循环选择并按 Enter 填入；关或无候选时 Tab 原生发送。补全不自动执行。预览/保存对已有终端生效，取消回滚，随终端分类持久化与同步。 |
 
 目录候选独立按需使用当前会话文件系统，缓存一份快照约 5 秒；文件面板隐藏不触发面板刷新，但不禁止用户键入 `cd ` 时的只读补全查询（只读子目录名，不查属主 / 属组、不在对端执行命令）。当前目录未知或来源不可用时回退历史和原生补全。Alt+Enter 为纯命令历史入口。
 
@@ -801,4 +801,4 @@ Issue #854 要 CMD / PowerShell 的管理员本地终端,又不能像 Windows 11
 
 ### 2026-12-07 文件栏目录同步与开发版本
 
-上传按钮右侧的「终端进入当前目录」是一次性动作，不新增设置或持久化字段，也不改变「跟随终端目录」开关。完整 Shell 集成确认空提示符且本地无待提交输入时，向面板所属现有终端发送 `cd` 与一次 Enter；仅有工作目录上报、终端忙碌或输入状态未知时提示而不发送。开发版本按用户要求从 0.0.2-dev 递增为 0.0.3-dev，AssemblyVersion／FileVersion 为 0.0.3；沿用 Debug 兼容版本与正式标签注入规则，本次仅提交推送开发版本。
+上传按钮右侧的「终端进入当前目录」是一次性动作，不新增设置或持久化字段，也不改变「跟随终端目录」开关。普通 SSH 会话无需配置 Shell 集成，点击直接向所属现有终端发送 `cd` 与一次 Enter，应在命令提示符下使用；全屏程序、已有或未知输入时提示而不发送，已存在的提示符标记继续用于识别忙碌状态。开发版本按用户要求从 0.0.2-dev 递增为 0.0.3-dev，AssemblyVersion／FileVersion 为 0.0.3；沿用 Debug 兼容版本与正式标签注入规则，本次仅提交推送开发版本。

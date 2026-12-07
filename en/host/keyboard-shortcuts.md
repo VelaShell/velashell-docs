@@ -212,15 +212,15 @@ exported settings.
 
 | Action | Keys | Applies when |
 | --- | --- | --- |
-| Open command history | `Alt+Enter` | — |
+| Open command history | `Alt+Enter` | One match inserts directly without opening a list |
 | Select the next suggestion | `Down` | Only while the suggestion popup is open |
 | Select the previous suggestion | `Up` | Only while the suggestion popup is open |
 | Insert the selected suggestion | `Enter` | Only while the suggestion popup is open |
 | Dismiss the suggestion popup | `Esc` | While the suggestion list or inline ghost text is visible |
 | Dismiss the suggestion popup | `Ctrl+C` | Only while the suggestion popup is open |
 | Dismiss the suggestion popup | `Left Click` | Only while the suggestion popup is open |
-| Cycle ghost completion candidates | `Tab` | Tab priority enabled and candidates available |
-| Select the previous suggestion | `Shift+Tab` | Tab priority enabled and candidates available |
+| Insert the only ghost suggestion or cycle choices | `Tab` | Tab priority enabled; one match inserts directly |
+| Select the previous suggestion | `Shift+Tab` | Tab priority enabled; one match inserts directly |
 | Fall through to the shell native completion | `Tab` | Tab priority disabled or no candidates |
 | Accept the inline (ghost) suggestion | `Right` | — |
 | Accept the inline (ghost) suggestion | `End` | — |
