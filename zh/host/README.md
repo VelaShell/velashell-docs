@@ -14,6 +14,12 @@ VelaShell 主程序自身的架构、设计规格与调研记录。English: [`..
 | [快捷键参考.md](快捷键参考.md) | 全部键盘快捷键与鼠标手势(与 `ShortcutCatalog` 同源,非手抄) |
 | [settings-audit.md](settings-audit.md) | 设置项审计台账与整改记录 |
 
+## VS Code 本机 Release 编译
+
+在 VelaShell 工作区按 `Ctrl+Shift+B`，或从「运行任务」选择 `build-release`。该默认构建任务编译宿主及其依赖，使用 `Release`、`win-x64`、`--self-contained true` 和 `-p:SignAssembly=false`，产物保持在 `src/VelaShell/bin/Release/net11.0/win-x64/`，入口为 `VelaShell.exe`。`VelaDevAppDir` 将本次 AI 插件镜像到同一目录。原有 `build` 任务继续供调试启动使用。
+
+Windows 任务使用本机已安装的 `%LOCALAPPDATA%/Microsoft/dotnet11/dotnet.exe`（.NET 11 SDK），避免 PATH 中的 .NET 10 SDK 无法构建 `net11.0`。此任务仅生成未签名的本机编译产物，不创建正式 Release，也不运行全量测试。
+
 ## 可选的 X 窗口截图编码器
 
 在 VelaShell 仓库根目录运行 `dotnet build src/VelaShell/VelaShell.csproj -p:UseSimdSkiaPng=true` 可用 SimdSkia.Imaging 0.1.12 导出 X 窗口的 PNG。省略该属性即使用原编码器，不引入 SimdSkia 依赖。开关不影响剪贴板、终端绘制或硬件加速。不要把桌面后端一起替换：SimdSkia.Avalonia.Desktop 0.1.12 在 Avalonia 12.2.0 上启动时缺少 `CreateStreamGeometryBuilder` 实现。

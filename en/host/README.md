@@ -15,6 +15,12 @@ Architecture, design specs and research for the VelaShell main application.
 | [keyboard-shortcuts.md](keyboard-shortcuts.md) | Every keyboard shortcut and mouse gesture (generated from `ShortcutCatalog`, not hand-copied) |
 | [settings-audit.md](settings-audit.md) | Settings audit ledger and remediation log |
 
+## Local Release build in VS Code
+
+Press `Ctrl+Shift+B` in the VelaShell workspace, or select `build-release` from Run Task. This default build task compiles the host and its dependencies using `Release`, `win-x64`, `--self-contained true` and `-p:SignAssembly=false`. Output stays in `src/VelaShell/bin/Release/net11.0/win-x64/`, with `VelaShell.exe` as the entry point. `VelaDevAppDir` mirrors the current AI plugin into the same directory. The existing `build` task remains available for debugging.
+
+On Windows, the task uses the locally installed `%LOCALAPPDATA%/Microsoft/dotnet11/dotnet.exe` (.NET 11 SDK), avoiding the .NET 10 SDK on PATH, which cannot build `net11.0`. It produces an unsigned local build without creating an official Release or running the full test suite.
+
 ## Optional X window screenshot encoder
 
 From the VelaShell repository root, run `dotnet build src/VelaShell/VelaShell.csproj -p:UseSimdSkiaPng=true` to export X window PNGs with SimdSkia.Imaging 0.1.12. Omit the property to use the original encoder without a SimdSkia dependency. This does not change clipboard images, terminal rendering or hardware acceleration. Do not replace the desktop backend as well: SimdSkia.Avalonia.Desktop 0.1.12 fails at startup on Avalonia 12.2.0 because it lacks `CreateStreamGeometryBuilder`.
