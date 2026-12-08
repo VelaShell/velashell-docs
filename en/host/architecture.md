@@ -282,14 +282,17 @@ so Win11 edge snapping works), double-click toggles maximise, **Win11 Snap Layou
 `MainWindow` WndProc hook on `HTMAXBUTTON`**, and there is a self-drawn 5px edge / 10px corner
 resize grip area (disabled while maximised). On Windows every dialog uses the same borderless mode.
 
-In normal state the Windows main window explicitly enables native DWM shadows through
-`DWMWA_NCRENDERING_POLICY` and keeps system-rounded corners. Maximized and full-screen windows
+In normal state the Windows main window enables `DWMWA_NCRENDERING_POLICY` and extends a
+one-physical-pixel frame on each edge through `DwmExtendFrameIntoClientArea`, establishing the
+minimum frame for the system shadow. An enabled non-client rendering flag alone is not evidence
+that an external shadow was rendered. Maximized and full-screen windows clear the extension,
 disable that rendering policy and use square corners. `Win32WindowChrome` passes `WM_NCPAINT`
 and `WM_NCACTIVATE` to the default system window procedure, restoring native rendering intercepted
 by Avalonia's `None` decorations. A coalesced update reapplies the appropriate policy after native
-style, rendering-policy or window-state changes, and when the window is shown again from the tray.
-The client area stays opaque, with no transparent inset
-and no glass frame extended through `DwmExtendFrameIntoClientArea`.
+style, rendering-policy or window-state changes. Successful extensions are cached by handle and
+state, and are re-established only after frame/style/composition invalidation or showing the window
+again; ordinary moves and resizes do not recreate the frame repeatedly. The client area stays
+opaque, with no transparent outer inset and no negative margins for a full-window glass effect.
 
 #### Per-platform window frames
 

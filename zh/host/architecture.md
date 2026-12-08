@@ -240,7 +240,7 @@ macOS 上改用系统外框与原生红绿灯，见下文「各平台的外框�
 **Win11 Snap Layouts 经 `MainWindow` 的 WndProc 钩子处理 `HTMAXBUTTON`**、
 窗口四周 5px + 四角 10px 自绘缩放抓取区（最大化时关闭）。Windows 上全部对话框同为自绘无边框。
 
-Windows 主窗口普通态通过 `DWMWA_NCRENDERING_POLICY` 显式启用 DWM 原生投影，并保留系统圆角；最大化和全屏时关闭该绘制策略、切为直角。`Win32WindowChrome` 把 `WM_NCPAINT` 与 `WM_NCACTIVATE` 交给系统默认窗口过程，补回 Avalonia `None` 外框会拦截的原生绘制。在原生样式、绘制策略或窗口状态变化结束后合并补应用，并在从托盘重新显示时恢复对应外观。客户区保持不透明、不增加透明边距，也不调用 `DwmExtendFrameIntoClientArea` 延伸玻璃框架。
+Windows 主窗口普通态启用 `DWMWA_NCRENDERING_POLICY` 后，通过 `DwmExtendFrameIntoClientArea` 把四边各 1 个物理像素的框架延伸到客户区，建立可供系统投影的最小边界；非客户区绘制状态启用本身不能作为外侧投影的验收证据。最大化和全屏时清零扩展、关闭该绘制策略并切为直角。`Win32WindowChrome` 把 `WM_NCPAINT` 与 `WM_NCACTIVATE` 交给系统默认窗口过程，补回 Avalonia `None` 外框会拦截的原生绘制。成功的框架扩展按窗口句柄与状态缓存，仅在框架／样式／合成失效或隐藏重显时重新建立；普通移动和缩放不反复重建。客户区保持不透明、不增加透明外边距、不使用负边距的整窗玻璃效果。
 
 #### 各平台的外框
 
