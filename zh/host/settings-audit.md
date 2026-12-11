@@ -844,4 +844,4 @@ Issue #854 要 CMD / PowerShell 的管理员本地终端,又不能像 Windows 11
 
 | 设置 | 默认 | 消费与行为 |
 | --- | --- | --- |
-| 终端 → 输入 → cd 目录候选建议 | 开 | `TerminalBehavior.DirectorySuggestions`；`TerminalSettingsPage` → `MainWindowViewModel.ApplyLiveSettingsToOpenTabs` / 建标签 → `TerminalTabViewModel.DirectorySuggestionsEnabled` → `TerminalTabView`。开启后输入 `cd ` 显示行内幽灵补全与被动预览态目录浮层（不拦截 `Tab`/`Esc`/`↑↓`/`Enter`，`Right`/`End` 接受幽灵、`Alt+Enter` 升格为主动选择态）；优先 0ms 读按主机隔离的访问历史与已开文件栏快照，绝不为此新建 SFTP 通道。保存后对已打开标签即时生效，随「终端」分类导出 / 导入与云同步。老配置缺失该字段时读入默认开启，无需迁移。 |
+| 终端 → 输入 → cd 目录候选建议 | 开 | `TerminalBehavior.DirectorySuggestions`；`TerminalSettingsPage` → `MainWindowViewModel.ApplyLiveSettingsToOpenTabs` / 建标签 → `TerminalTabViewModel.DirectorySuggestionsEnabled` → `TerminalTabView`。开启后输入 `cd ` 显示行内幽灵补全与目录候选浮层（`Right`/`End` 接受首项幽灵并续写分隔符，`↑↓` 或 `Alt+Enter` 列表选行、`Enter` 填入不执行，未选行时 `Enter` 仍执行已输入、`Esc` 关闭浮层、`Tab` 始终交给 shell 原生补全）；优先 0ms 读按主机隔离的访问历史与已开文件栏快照，绝不为此新建 SFTP 通道。保存后对已打开标签即时生效，随「终端」分类导出 / 导入与云同步。老配置缺失该字段时读入默认开启，无需迁移。 |
