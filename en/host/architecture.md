@@ -95,6 +95,10 @@ flowchart LR
 This split is what makes the following tractable: incremental streaming (character- or
 line-at-a-time), ANSI escape sequences, URL / error / warning highlighting, selection that does not
 hijack `Ctrl+C`, multiline paste, and the whole-line redraw behaviour of Linux progress bars.
+`SGR 2` marks a cell as faint. After resolving reverse video, the renderer blends its foreground toward its background without changing the background. `SGR 22` restores normal intensity.
+Applications can query the current default foreground and background with OSC 10 and 11, and palette entries 0–255 with OSC 4. Replies use the renderer’s palette; requests to change these colors are ignored.
+Unicode Box Drawing (`U+2500–U+257F`) and Block Elements (`U+2580–U+259F`) are drawn geometrically in `TerminalGeometryGlyphs` snapped to device-pixel cell edges so frames and half-block fills stay seamless across platforms, fonts, line heights, and DPI scaling. Unfocused cursors keep their configured shape (`bar` and `underline` render dimmed; `block` renders as a hollow outline).
+Windows local terminals (including the elevated host) prefer the bundled `conpty.dll` and native-architecture `OpenConsole.exe` from `Microsoft.Windows.Console.ConPTY` so VT queries and replies such as OSC 10/11/4 round-trip cleanly; if missing or unable to start, they fall back to the inbox `kernel32.dll` (`conhost.exe`).
 
 The renderer also offers a **line-number / timestamp gutter**
 (`Terminal/Rendering/GutterLayout` + `GutterFoldModel`): two independently toggled side columns

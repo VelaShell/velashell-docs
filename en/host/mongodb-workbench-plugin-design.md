@@ -182,6 +182,12 @@ plugin currently has open**, or a connection string the user types in (which the
 Query history is redacted before it is stored: values of `pwd` / `password` / `passwordDigest`, the password arguments of `changeUserPassword` / `db.auth` and
 passwords inside connection strings are masked, and each entry is truncated to 8 KB.
 
+Export and import run in a background worker process (SDK 3.1.0 and later, see [PluginHost workers](../plugins/04-plugin-host.md)): the main process hands
+the connection's connect request (already rewritten to the local forwarding endpoint in the main process when a jump host is used, **password included**)
+to the worker over the host's current-user-only named pipe. The worker opens its own driver connection, keeps it in memory only, and it goes away with the
+process when the job ends. The jump-host forwarding stays in the main process and the worker only connects to its local port; disconnecting or closing the
+workbench closes the forwarding, and a running export / import then ends as failed, exactly as it does in-process.
+
 ## 7. Testing
 
 - Tests against a real MongoDB follow the repository convention of **skipping by environment** (Inconclusive when there is no `127.0.0.1:27017`); tests that write
