@@ -12,6 +12,12 @@
 
 首个迁移对象是 AI 的**对外 MCP 服务端**：MCP 监听和工具执行在 worker，配置与协作 UI 在主进程；停用 MCP 时退出 worker，重新加载配置复用存活进程，worker 已退出则下次重载重新拉起；宿主不支持 worker（例如无宿主的测试上下文）时退回进程内运行。桌面对话、Agent UI 与 IM 桥接仍在主进程，没有宣称整个 AI 已隔离。
 
+第二个迁移对象是 MongoDB 工作台的**导出与导入**（第一方插件 `velashell.mongo`，`minSdkVersion` 3.1.0）：每次导出 / 导入起一个 worker，游标、编码、写文件与批量写入都在 worker 里，向导界面、进度与结果留在主进程；worker 用主进程连接的连接请求另开一条驱动连接（走 SSH 跳板时连主进程里那条本地转发）。因为单次调用最多等 30 秒，作业以 `export` / `import` 开跑后立即返回，主进程用 `poll` 取进度与结果；取消走 `cancel` 操作而不是取消调用，这样写了一半的 `.part` 文件照常删除、导入照常交回部分结果。宿主不支持 worker、已到每插件四个的上限、或连接是凭连接串直接打开的（数据传输的目标端）时退回进程内运行；worker 意外退出时作业按失败收尾，不重放。数据传输（跨连接复制）需要两条连接与暂停 / 继续，仍在主进程。
+
+RDP 采用最多四进程的**有界 worker 池**，连接数不限制为四条：UI、系统剪贴板与证书批准留在主进程，协议与图形解码在 worker。SDK 调用只建立会话专用的认证控制/二进制帧通道，长连接不使用通用 `worker/invoke` 传逐帧像素；宿主网络通过专用字节流桥接保留代理/SSH 行为。单会话取消不终止共享进程，最后一个租约关闭时回收进程；崩溃影响该组连接，连接恢复沿用 RDP 文档级策略，不重放远程操作。这是插件私有通道，不是 SDK 新增流能力。见 [RDP 设计与使用](../host/RDP远程桌面插件设计与使用.md)。
+
+第一方插件的其余部分评估后不迁移：VNC 照 RDP 的私有通道做法技术上可行，但 RFB 引擎小、解码简单，隔离收益有限，且 Tight 的 JPEG 矩形借宿主 Skia（Avalonia `Bitmap`）解码，worker 不初始化 Avalonia，迁移需另带解码器；Telnet 与串口的终端字节流、S3 的远程文件协议回调走协议能力，宿主高频反向调用插件，协议在 worker 中不可用；Redis 是逐次交互的小请求，多一跳进程间往返没有收益；Docker 面板的日志、事件、统计与 exec 都是向界面持续推送的流，worker 只有主进程发起的请求 / 应答。
+
 契约随 SDK **3.1.0** 发布；不支持 worker 的旧宿主上 `StartAsync` 报 `NotSupportedException`。要联调尚未发布的 SDK 改动，可在宿主仓库执行 `pwsh scripts/Test-PluginWorkers.ps1 -SdkSourceRoot ../velashell-plugin-sdk`：只在 `artifacts/worker-source-tests/<随机目录>/` 的源码副本内替换 SDK 与 Testing 引用，不打包、不安装 SDK、不改正式 NuGet 配置。结果保留在副本的 `TestResults`；`-PrepareOnly` 只准备副本，`-Filter` 可扩大回归范围。源码联调不替代发布后正式包引用的构建验证；目前的本机验证平台为 Windows，macOS/Linux 仍需实际运行。
 
 > **实现注记(2026-08)**:`src/VelaShell.PluginHost` 已落地 —— 每插件一进程、

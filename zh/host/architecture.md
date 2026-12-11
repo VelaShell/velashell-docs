@@ -86,6 +86,10 @@ flowchart LR
 
 这样切分才撑得住：增量流式（逐字符 / 逐行）、ANSI 转义序列、URL / 错误 / 警告高亮、
 选区不劫持 `Ctrl+C`、多行粘贴，以及 Linux 进度条那种整行重绘。
+`SGR 2` 把淡化属性记在单元格上；绘制时先处理反显，再将文字颜色向底色混合，不改底色。`SGR 22` 恢复正常强度。
+程序可用 OSC 10、11 查询当前默认前景、背景，用 OSC 4 查询 0–255 号调色板颜色。应答取自绘制所用的调色板；这些指令不允许程序改色。
+Unicode 制表符（`U+2500–U+257F`）与方块元素（`U+2580–U+259F`）由 `TerminalGeometryGlyphs` 按单元格设备像素边界直接几何绘制，不依赖字体字形，跨平台及任意行高/缩放下消除接缝；失焦光标保持用户设置的形状（`bar` / `underline` 降透明度，`block` 画空心轮廓）。
+Windows 本地终端（含提权终端宿主）优先加载随 Windows 包分发的 `conpty.dll` 与匹配原生架构的 `OpenConsole.exe`（来自 `Microsoft.Windows.Console.ConPTY`），使 OSC 10/11/4 等 VT 查询与应答能穿过伪控制台完整往返；缺失或启动失败时自动退回系统 `kernel32.dll`（`conhost.exe`）。
 
 渲染器另带**行号 / 时间侧栏**（`Terminal/Rendering/GutterLayout` + `GutterFoldModel`）：
 两列独立开关、带分隔线、折叠标记与空白间隔、接快捷键切换。分隔线与折叠标记共用折叠列，

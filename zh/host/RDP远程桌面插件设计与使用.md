@@ -16,11 +16,25 @@ English: [RDP plugin: design and use](../../en/host/rdp-plugin-design-and-use.md
 - **Input** —— 快速路径键盘/鼠标/Unicode。
 - **Channels** —— 剪贴板(cliprdr)、音频播放(rdpsnd)与显式选择的磁盘、端口、legacy 打印机(rdpdr)走分块静态虚拟通道。动态虚拟通道(drdynvc,MS-RDPEDYC)支持显示控制(MS-RDPEDISP)、所选摄像头(MS-RDPECAM)和所选 Windows 便携设备(MS-RDPEPNP)。默认注册 GFX 图形管线(MS-RDPEGFX);未注册通道被拒绝。服务器未开启 GFX 时保留经典位图路径。
 
-库里的 `RdpManagedSession` 以 SDK 无关的 `ConnectAsync(RdpClientOptions, …)` 实现 `IRdpSession` / `IRdpClipboardTransport` 契约;插件引用该库,提供桌面视图、输入队列、剪贴板桥接与编解码,并负责把宿主的连接请求映射成库的 `RdpClientOptions`、把库抛出的异常翻译成宿主协议异常。宿主管理连接表单、凭据、证书批准、会话标签与可选 SSH 跳板;插件提供工作台和远程桌面。连接、事件循环与收尾在会话工作任务上异步完成,由取消令牌中断。引擎在进程内运行,与宿主共享崩溃边界,不是进程隔离或文件系统沙箱。相关契约见 [SDK 参考](../sdk/sdk-reference.md)、[开发指南](../templates/dev-guide.md) 与 [当前信任边界](../plugins/12-security-threat-model.md)。
+库里的 `RdpManagedSession` 以 SDK 无关的 `ConnectAsync(RdpClientOptions, …)` 实现 `IRdpSession` / `IRdpClipboardTransport` 契约;插件引用该库,提供桌面视图、输入队列、剪贴板桥接与编解码,并负责把宿主的连接请求映射成库的 `RdpClientOptions`、把库抛出的异常翻译成宿主协议异常。宿主管理连接表单、凭据、证书批准、会话标签与可选 SSH 跳板;插件提供工作台和远程桌面。连接、事件循环与收尾在会话工作任务上异步完成,由取消令牌中断。支持 worker 的宿主把协议引擎放入无 UI 的 PluginHost 进程池,主进程通过 `RdpWorkerSession` 实现同一会话契约;不支持 worker 的上下文保留进程内路径。进程隔离不是文件系统或设备权限沙箱。相关契约见 [SDK 参考](../sdk/sdk-reference.md)、[开发指南](../templates/dev-guide.md) 与 [当前信任边界](../plugins/12-security-threat-model.md)。
 
 范围包括桌面分辨率跟随窗口(动态分辨率,按本机缩放发送 DPI,1:1 锐利绘制)、16/24/32 位颜色深度、远端鼠标形状、键鼠/Unicode、[远程按键悬浮球](#远程按键悬浮球)(Ctrl+Alt+Delete 等本机会截走的组合键与键入剪贴板)、断开后在桌面上就地重连、文本/图像/文件剪贴板、目录传输及仿 mstsc 的磁盘映射(勾选本机磁盘或填写自定义文件夹),以及可选的远程音频播放。另支持下文的 RD Gateway 传输、经典 RemoteApp/RAIL 与 PC/SC 智能卡重定向。不协商麦克风采集或多显示器。桌面图形默认自动协商 GFX;不支持 GFX 的服务器仍以经典位图更新(交错 RLE,32 位色时为 RDP 6.0 planar)和 GDI 绘图指令呈现,弱网时启用 MPPC 流压缩降低带宽。
 
 **绘图指令与位图缓存。** 客户端接受 DstBlt、PatBlt、OpaqueRect、MultiOpaqueRect、ScrBlt 与 MemBlt(`Orders.cs`),并声明 600/600/2048 项的第 2 版位图缓存:服务器可以用一次屏幕内拷贝完成滚动、用缓存引用重绘重复的图块,而不必重发像素。xrdp 整个桌面都以缓存 MemBlt 绘制;较新的 Windows 服务器无论如何都只发位图。指令在帧缓冲上按画面与边界裁剪,屏幕内拷贝在重叠时安全,三元光栅运算(ROP3)按真值表求值。默认开启,库调用方可用 `RdpClientOptions.DrawingOrders = false` 关闭;重激活(调整分辨率)时保留缓存、重置指令状态。
+
+## Worker 进程池（SDK 3.1.0）
+
+清单仍为 `hostMode: inProcess`，要求 API level 3 / SDK 3.1.0；不是隔离窗口插件，也不需要新增 SDK 契约。
+
+- `RdpWorkspaceProvider` 持有最多四个 `RdpWorker` 的池。未满时按需启动进程，满后按未释放会话租约数选择较少的进程；第五条连接不会因为四进程上限而被拒绝。关闭标签只释放该会话，最后一个租约释放时回收对应进程。
+- Avalonia 控件、位图呈现、本地输入钩子、系统剪贴板/OLE、连接设置和证书批准留在主进程。RDP 建连、TLS/NLA、协议解析、图形解码、远端输入编码、音频播放及已选择的设备重定向在 worker；原有各平台设备限制不变。Unix worker 与进程内入口一样，在首次认证前设置托管 NTLM 开关；Windows 保持系统 SSPI。
+- SDK `worker/invoke` 只负责快速创建会话通道。每条会话有自己的控制 RPC 与二进制画面管道，使用随机名、当前用户访问限制及 32 字节随机令牌。建连的 1–120 秒超时及 RemoteApp 至少 45 秒等待不套进 SDK 的 30 秒调用上限。取消或关闭会话关闭该会话的管道，不取消整个共享 worker。
+- 画面不经过 JSON/base64 或临时文件：28 字节版本/尺寸/脏矩形头后跟 BGRA 行，尺寸在分配前校验（最大 8192×8192）。发送侧只保留一个待处理更新信号，后续变化由引擎脏区域合并；接收侧复用缓冲区并更新本地帧缓冲。管道背压不会生成无界整帧队列。它仍有像素跨进程拷贝成本，不代表已通过 4K/视频吞吐验收。
+- 控制面转发键鼠、Unicode、显示暂停/恢复、分辨率/显示布局、RemoteApp 命令和剪贴板。事件保持顺序；事件队列最多 64 条/64 MiB、单条 JSON 事件最多 32 MiB，溢出结束该会话而非丢弃剪贴板消息。剪贴板数据仍采用有界 JSON/base64，不是无限制流通道。
+- 主 RDP TCP 连接通过专用二进制流桥接使用主进程的 `INetworkApi`，保留宿主代理与 SSH 本地转发端点，并传回代理标记以禁止绕过代理的 UDP。RD Gateway 继续使用既有网关传输，不回退直连。worker 不获得 SDK 的通用网络流或隧道能力。
+- 一次性凭据、证书状态和自动重连 cookie 只经认证的会话管道在内存中传递，不写中转文件。NLA 降级保护、证书重新批准、服务器断开码和 broker 重定向保持类型信息。worker 崩溃会断开该组连接，沿用已有文档级重连策略重建连接；不重放输入、剪贴板写入或远程操作。进程仍以当前用户权限运行。
+
+测试入口为插件仓库的 `RdpWorkerTests` / `RdpWorkerProcessTests`。普通测试包含真实子进程的帧、输入、崩溃重建与共享会话取消；真实 PluginHost 加载/引擎协商测试需设置 `VELASHELL_RDP_PLUGIN_HOST` 为已构建的 PluginHost DLL，包内容测试需设置 `VELASHELL_RDP_VPX` 为已打包的 RDP `.vpx`。未提供变量时相应用例明确跳过。Windows 本机已运行；新 worker 路径在 macOS/Linux、真实 Windows 桌面、RD Gateway/RemoteApp/设备及 4K/视频性能上的验收仍需执行，不能用合成帧或协商拒绝测试代替。
 
 ## 托管 GFX 与 H.264
 
