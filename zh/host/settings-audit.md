@@ -839,3 +839,9 @@ Issue #854 要 CMD / PowerShell 的管理员本地终端,又不能像 Windows 11
 - **消费者**:`LocalShellCatalog.BuildLaunchPlan`(Unix 分支)→ `MainWindowViewModel.AttachLocalShellAsync` → `UnixPtyShellStream.Start`。shell 列表由 `LocalShellCatalog.DetectUnixShells` 给出:登录 shell(`getpwuid_r`,不读 `$SHELL`)排第一,其后按 zsh、bash、fish、pwsh、nu 的顺序列装了的,先看 `/etc/shells`,再看 `/opt/homebrew/bin`、`/usr/local/bin`、`/usr/bin`、`/bin`、`/snap/bin`。
 - **启动方式**:认得的 shell 带 `-l` 以登录 shell 启动,补 `TERM` / `COLORTERM` / `TERM_PROGRAM`,没有任何区域设置变量时补 `LANG`(macOS `en_US.UTF-8`,Linux `C.UTF-8`);AppImage 运行时与外层终端留下的变量不往下传。
 - **没做的**:「以 root 打开」(Unix 上提权发生在终端里面,`sudo` 本来就能用);Unix 上按 shell 分别配置启动参数。
+
+### 2026-12-11 终端 `cd ` 目录候选建议
+
+| 设置 | 默认 | 消费与行为 |
+| --- | --- | --- |
+| 终端 → 输入 → cd 目录候选建议 | 开 | `TerminalBehavior.DirectorySuggestions`；`TerminalSettingsPage` → `MainWindowViewModel.ApplyLiveSettingsToOpenTabs` / 建标签 → `TerminalTabViewModel.DirectorySuggestionsEnabled` → `TerminalTabView`。开启后输入 `cd ` 显示行内幽灵补全与被动预览态目录浮层（不拦截 `Tab`/`Esc`/`↑↓`/`Enter`，`Right`/`End` 接受幽灵、`Alt+Enter` 升格为主动选择态）；优先 0ms 读按主机隔离的访问历史与已开文件栏快照，绝不为此新建 SFTP 通道。保存后对已打开标签即时生效，随「终端」分类导出 / 导入与云同步。老配置缺失该字段时读入默认开启，无需迁移。 |

@@ -947,3 +947,9 @@ Local terminals used to be Windows ConPTY only; on Linux / macOS all the entry p
 - **Consumer**: `LocalShellCatalog.BuildLaunchPlan` (Unix branch) → `MainWindowViewModel.AttachLocalShellAsync` → `UnixPtyShellStream.Start`. The shell list comes from `LocalShellCatalog.DetectUnixShells`: the login shell (`getpwuid_r`, not `$SHELL`) first, then whichever of zsh, bash, fish, pwsh, and nu are installed in that order, looked up in `/etc/shells` first and then in `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`, `/bin`, and `/snap/bin`.
 - **How shells start**: known shells start as login shells (`-l`), with `TERM` / `COLORTERM` / `TERM_PROGRAM` set and `LANG` added when no locale variable is set at all (`en_US.UTF-8` on macOS, `C.UTF-8` on Linux); variables left by the AppImage runtime or an outer terminal are not passed on.
 - **Not done**: "open as root" (on Unix elevation happens inside the terminal, and `sudo` already works there); per-shell launch arguments on Unix.
+
+### 2026-12-11 Directory suggestions after `cd`
+
+| Setting | Default | Consumer and behavior |
+| --- | --- | --- |
+| Terminal → Input → Directory suggestions after cd | On | `TerminalBehavior.DirectorySuggestions`; `TerminalSettingsPage` → `MainWindowViewModel.ApplyLiveSettingsToOpenTabs` / tab creation → `TerminalTabViewModel.DirectorySuggestionsEnabled` → `TerminalTabView`. When on, typing `cd ` shows inline ghost completion and a passive directory preview popup (never intercepting `Tab` / `Esc` / `↑↓` / `Enter`; `Right` / `End` accepts the ghost, `Alt+Enter` promotes to active selection). Reads per-host visit history and open file-browser snapshots in 0 ms first and never opens a new SFTP channel for completion. Saving applies live to open tabs and persists/syncs under the Terminal category; older settings files load with the default (on) with no migration needed. |
