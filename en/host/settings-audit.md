@@ -168,7 +168,7 @@ Key Management and Snippets are moved out of the Settings Center and become stan
 | Terminal | Bell and Tab Alerts | Terminal bell behavior, background-tab Bell alerts | Delete the standalone visual flash toggle |
 | Terminal | Scrolling | Auto-scroll while output is being received, scroll to bottom on keypress | Retain as independent settings |
 | Terminal | Clipboard and Selection | Copy on select, paste on right click, trim trailing spaces, select word on double-click, copy with Ctrl+C, confirm multiline paste | Order by input/output risk |
-| Terminal | Input and Session | IME, execute command after connection | A risk warning for startup commands would be more appropriate |
+| Terminal | Input and Session | IME, directory suggestions for cd, execute command after connection | A risk warning for startup commands would be more appropriate |
 | Terminal | Output Rules (a page of its own, right after "Terminal") | The user's highlight and auto-answer rule table (`TerminalBehavior.OutputRules`) | Exported / audited with the "Terminal" category; auto-answer acts only on the prompt line the cursor is on, and rules that would match a password prompt are refused (twenty-third batch) |
 | Connection | Connection Defaults | Default port, connection timeout, heartbeat interval | Move from General |
 | Connection | Automatic Reconnect | Automatic reconnect, maximum attempts, reconnect interval | Hide subordinate settings when automatic reconnect is disabled |
@@ -899,7 +899,7 @@ Issue #854 asks for administrator local terminals for CMD / PowerShell without t
 | --- | --- | --- |
 | Tab prioritizes ghost completion | Off | `TerminalBehavior.TabPrioritizesGhostCompletion`; TerminalSettingsPage → TerminalSettingsApplier → terminal-tab key handling. With candidates available, Tab / Shift+Tab cycle and Enter inserts. Otherwise Tab is sent natively. Preview/save apply to existing terminals, cancel rolls back, and the option persists and syncs with the terminal category. |
 
-Terminal completion does not read the filesystem: `cd ` suggests from history only (directory candidates were removed on 2026-12-05; see the host `plan.md` §396), so a hidden file pane never has its SFTP channel opened for completion.
+Terminal completion does not read the filesystem: `cd ` suggests from history only (directory candidates were removed on 2026-12-05; see the host `plan.md` §396), so a hidden file pane never has its SFTP channel opened for completion. (No longer true since 2026-12-12; see the "Directory suggestions for cd" section below.)
 
 ### 2026-12-05 Tab priority for ghost completion removed
 
@@ -947,3 +947,13 @@ Local terminals used to be Windows ConPTY only; on Linux / macOS all the entry p
 - **Consumer**: `LocalShellCatalog.BuildLaunchPlan` (Unix branch) → `MainWindowViewModel.AttachLocalShellAsync` → `UnixPtyShellStream.Start`. The shell list comes from `LocalShellCatalog.DetectUnixShells`: the login shell (`getpwuid_r`, not `$SHELL`) first, then whichever of zsh, bash, fish, pwsh, and nu are installed in that order, looked up in `/etc/shells` first and then in `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`, `/bin`, and `/snap/bin`.
 - **How shells start**: known shells start as login shells (`-l`), with `TERM` / `COLORTERM` / `TERM_PROGRAM` set and `LANG` added when no locale variable is set at all (`en_US.UTF-8` on macOS, `C.UTF-8` on Linux); variables left by the AppImage runtime or an outer terminal are not passed on.
 - **Not done**: "open as root" (on Unix elevation happens inside the terminal, and `sudo` already works there); per-shell launch arguments on Unix.
+
+### 2026-12-12 Directory suggestions for cd (the way VS Code's terminal completion works)
+
+| Setting | Default | Values and consumer | Notes |
+| --- | --- | --- | --- |
+| Directory suggestions for cd | **On** | On / Off (`TerminalBehavior.DirectoryCompletion`) | The "Input" section of the settings window's Terminal page, below the multiline-paste confirmation. `MainWindowViewModel.DirectoryCompletionContextFor` reads it on every keystroke, so saving applies to open tabs immediately without going through `TerminalSettingsApplier`. When off, `cd ` gets history ghosts only and nothing reads the filesystem or opens SFTP. Exported / imported and audited with the "Terminal" category; syncs with the application settings |
+
+- **Why on by default**: behavior is described in [Interaction and UI specs](interaction-and-ui-specs.md#524-command-suggestions-ghost-suggestions-and-native-shell-completion) §5.2.4. The list appears automatically only on `cd` arguments with more than one candidate, and keys elsewhere are unchanged; Tab / Esc belong to the list only while it is open, and with a single candidate Tab still goes to the shell.
+- **Cost**: in an SSH tab the first use opens an SFTP channel on the main connection on demand (shared with the file pane); listings do no owner lookup, run no command on the server and stop at 20,000 entries; each folder is listed once, dropped when a command is submitted and kept at most 30 seconds; each tab keeps at most 4 folders of at most 5,000 names; a source failing 3 times in a row is switched off until reconnecting; local enumeration runs one listing app-wide at a time, waits at most 2 seconds and never enumerates network drives.
+- **Preconditions**: only the directory the shell has just reported is used (after Enter it waits for the next report; SSH accepts only the login shell's host; local terminals only this machine). Depends on "Report terminal working directory" (SSH sessions) or the shell itself emitting OSC 7 / 9;9 (local terminals); tabs whose remote shell kind could not be detected, and WSL tabs, get none. The sentence "Terminal completion does not read the filesystem" at the end of the earlier section no longer holds from this batch on.

@@ -219,6 +219,8 @@ exported settings.
 | Dismiss the suggestion popup | `Esc` | Only while the suggestion popup is open |
 | Dismiss the suggestion popup | `Ctrl+C` | Only while the suggestion popup is open |
 | Dismiss the suggestion popup | `Left Click` | Only while the suggestion popup is open |
+| Insert the highlighted folder | `Tab` | Only while the cd folder list is open |
+| Insert the highlighted folder | `Enter` | In the cd folder list, after choosing with Down |
 | Fall through to the shell native completion | `Tab` | — |
 | Accept the inline (ghost) suggestion | `Right` | — |
 | Accept the inline (ghost) suggestion | `End` | — |

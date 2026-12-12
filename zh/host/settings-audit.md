@@ -168,7 +168,7 @@
 | 终端 | 响铃与标签提醒 | 终端响铃行为、后台标签 Bell 提醒 | 删除独立视觉闪烁开关 |
 | 终端 | 滚动 | 输出时自动滚动、按键时滚动到底部 | 保留独立设置 |
 | 终端 | 剪贴板与选择 | 选中即复制、右键粘贴、去尾部空格、双击选词、Ctrl+C 复制、多行粘贴确认 | 按输入/输出风险排序 |
-| 终端 | 输入与会话 | IME、连接后执行命令 | 启动命令增加风险提示更合适 |
+| 终端 | 输入与会话 | IME、cd 目录候选、连接后执行命令 | 启动命令增加风险提示更合适 |
 | 终端 | 输出规则(单独一页,紧跟「终端」) | 用户的高亮与自动应答规则表(`TerminalBehavior.OutputRules`) | 归「终端」分类导出 / 审计;自动应答只对光标所在的提示行生效,会命中口令提示的规则拒收(第二十三批) |
 | 连接 | 连接默认值 | 默认端口、连接超时、心跳间隔 | 从“常规”移入 |
 | 连接 | 自动重连 | 自动重连、最大次数、重连间隔 | 关闭自动重连时隐藏从属设置 |
@@ -791,7 +791,7 @@ Issue #854 要 CMD / PowerShell 的管理员本地终端,又不能像 Windows 11
 | --- | --- | --- |
 | Tab优先幽灵补全 | 关 | `TerminalBehavior.TabPrioritizesGhostCompletion`；TerminalSettingsPage → TerminalSettingsApplier → 终端标签页按键处理。开且有候选时 Tab / Shift+Tab 循环选择、Enter 填入；关或无候选时 Tab 原生发送。预览/保存对已有终端生效，取消回滚，随终端分类持久化与同步。 |
 
-终端补全不读取文件系统：`cd ` 只按历史给幽灵（目录候选 2026-12-05 移除，见宿主 `plan.md` §396），文件面板隐藏时不会因补全打开 SFTP 通道。
+终端补全不读取文件系统：`cd ` 只按历史给幽灵（目录候选 2026-12-05 移除，见宿主 `plan.md` §396），文件面板隐藏时不会因补全打开 SFTP 通道。（自 2026-12-12 起不再成立，见下文「cd 目录候选」一节。）
 
 ### 2026-12-05 移除 Tab 优先幽灵补全
 
@@ -839,3 +839,13 @@ Issue #854 要 CMD / PowerShell 的管理员本地终端,又不能像 Windows 11
 - **消费者**:`LocalShellCatalog.BuildLaunchPlan`(Unix 分支)→ `MainWindowViewModel.AttachLocalShellAsync` → `UnixPtyShellStream.Start`。shell 列表由 `LocalShellCatalog.DetectUnixShells` 给出:登录 shell(`getpwuid_r`,不读 `$SHELL`)排第一,其后按 zsh、bash、fish、pwsh、nu 的顺序列装了的,先看 `/etc/shells`,再看 `/opt/homebrew/bin`、`/usr/local/bin`、`/usr/bin`、`/bin`、`/snap/bin`。
 - **启动方式**:认得的 shell 带 `-l` 以登录 shell 启动,补 `TERM` / `COLORTERM` / `TERM_PROGRAM`,没有任何区域设置变量时补 `LANG`(macOS `en_US.UTF-8`,Linux `C.UTF-8`);AppImage 运行时与外层终端留下的变量不往下传。
 - **没做的**:「以 root 打开」(Unix 上提权发生在终端里面,`sudo` 本来就能用);Unix 上按 shell 分别配置启动参数。
+
+### 2026-12-12 cd 目录候选(VS Code 终端补全的做法)
+
+| 设置项 | 默认 | 取值与消费 | 说明 |
+| --- | --- | --- | --- |
+| cd 目录候选 | **开** | 开 / 关(`TerminalBehavior.DirectoryCompletion`) | 设置窗口「终端」页「输入」一节,「粘贴多行内容前确认」之下。`MainWindowViewModel.DirectoryCompletionContextFor` 每次按键现读,保存后对已开标签当场生效,不经 `TerminalSettingsApplier`。关掉后 `cd ` 只按命令历史给幽灵,不读文件系统、不开 SFTP。随「终端」分类导出 / 导入与审计,随应用设置云同步 |
+
+- **默认开的取舍**:行为见[交互与界面规格](交互与界面规格.md#524-命令建议幽灵补全与-shell-原生补全) §5.2.4。列表只在 `cd` 参数上、多于一个候选时自动出现,其余输入的键位不变;Tab / Esc 只在列表开着时归列表,单个候选时 Tab 仍交给 shell。
+- **开销**:SSH 标签第一次用时在主连接上按需开 SFTP 通道(与文件栏共用);列目录不查属主名、不在对端执行命令,看到 20000 个条目就停;一个目录列一次,回车提交命令时作废,最长留 30 秒;每个标签最多留 4 个目录、每个目录最多 5000 个名字;来源连着失败 3 次停用到重连;本机枚举全应用同时只放一个、最多等 2 秒,不枚举网络盘。
+- **前提**:只用 shell 刚报过的当前目录(回车后等下一次上报;SSH 只认登录 shell 的主机;本地只认本机)。依赖「上报终端工作目录」(SSH 会话)或 shell 自己发 OSC 7 / 9;9(本地终端);探不出远端 shell 种类、WSL 标签不提供。上一节末尾那句「终端补全不读取文件系统」自本批起不再成立。
