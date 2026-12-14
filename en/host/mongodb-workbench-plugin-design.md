@@ -112,6 +112,7 @@ Interactions the boards do not draw but daily use depends on (following Navicat'
   bars stretched across the whole chart; x-axis labels that would collide are skipped. Storage top lists ten collections (scrolling inside the panel when
   it is short); the name column fits the longest name by default, its header divider can be dragged, and a double-click fits it again; across databases
   the database part is dimmed and the collection name bright, and hovering a row shows the full namespace and the data / index split.
+- **Tab management**: the object-tab context menu provides close left, close right, close others and close all; batch closing still checks unsaved changes one tab at a time.
 - **Collapsing the right-hand panel**: the collection grid's document inspector and the JSON view's outline can be collapsed with a button at the
   bottom-right corner, giving the data the full width; newly opened collection tabs remember the last choice.
 - **Panes**: the object tree, the inspector, every detail side panel, query editor vs results, the explain side panel, each pipeline stage's editor vs preview,
