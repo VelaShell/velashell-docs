@@ -47,6 +47,29 @@ paste, `Cmd+T` / `Cmd+W` / `Cmd+,` for new tab, close tab and Settings. They do 
 `Cmd+V` cannot be taken by a custom binding. `Ctrl+C` keeps its "send interrupt" meaning on all three platforms and is
 never stolen by copy.
 
+## Alt as the Meta key
+
+In the terminal, `Alt+character key` sends `ESC` followed by the key's character (`Alt+B` = `ESC b`), following xterm's
+metaSendsEscape convention. The Meta bindings of remote line editors depend on it: `Alt+B` / `Alt+F` (move by word),
+`Alt+D` (delete to the end of the word), `Alt+.` (last argument of the previous command) and `Alt+U` / `Alt+L` /
+`Alt+C` (change case) in bash / readline, and the same in zsh and emacs
+([joesdu/VelaShell#917](https://github.com/joesdu/VelaShell/issues/917)). `Ctrl+Alt+letter` sends `ESC` followed by the
+control character (`Ctrl+Alt+B` = `ESC ^B`).
+
+- The character follows the current keyboard layout (Avalonia's `AlternateKeyText`); with `Shift` it is the uppercase
+  letter or the shifted symbol. Non-ASCII characters are encoded with the session encoding.
+- Not encoded, unchanged: characters the layout produces with Alt / Ctrl (Windows reports AltGr as `Ctrl+Alt`, so
+  `AltGr+Q` on a German layout still types `@`), `Alt+Space` (window menu), `Alt+numpad` (Windows' Alt-code input)
+  and chords with Win / Cmd. `Ctrl+Alt+digit` is not encoded either; it is kept for going to a tab.
+- Arrow keys, function keys, `Alt+Backspace` and `Alt+Enter` send the same sequences as before.
+- Binding `Alt+letter` to a shortcut shows the terminal conflict hint described below: while it is bound the remote side
+  never receives that Meta key.
+- **macOS**: Option types characters (`Option+B` = `∫` on a US layout, and `@` is `Option+L` on a German one), so
+  "Settings → Terminal → Input → Option key as Meta" decides (`TerminalBehavior.MacOptionKey`): the default `left`
+  makes the left Option key Meta and leaves the right one for characters, as WezTerm does; the other values are `off`
+  (both type characters, the Terminal app's default), `right` and `both`. Left and right are told apart by the device
+  bits in the NSEvent modifier flags; when they are missing the key counts as Meta. Option+arrow keys are not affected.
+
 ## Reading the table
 
 - An "Applies when" of `—` means the shortcut is unconditional.
@@ -198,6 +221,7 @@ exported settings.
 | Jump to the previous prompt | `Ctrl+Shift+Up` | requires shell integration (OSC 133) |
 | Jump to the next prompt | `Ctrl+Shift+Down` | requires shell integration (OSC 133) |
 | Delete Previous Word | `Ctrl+Backspace` | — |
+| Send as Meta key (ESC prefix) | `Alt+Character key` | e.g. Alt+B / Alt+F move by word; on macOS see the Option key setting |
 | Move the cursor to the line start | `Shift+Home` | — |
 | Move the cursor to the line end | `Shift+End` | — |
 | Reconnect After Disconnect | `Enter` | Only while the session is disconnected |
