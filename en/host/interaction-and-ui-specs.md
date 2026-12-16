@@ -2274,6 +2274,7 @@ Open these as tabs or standalone floating windows. All can also be entered from 
 | `Ctrl+F` | Search in terminal | ✅ |
 | `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copy/paste in terminal | ✅ |
 | `Ctrl+Backspace` | Delete the previous word before the cursor in the terminal (equivalent to `Alt+Backspace`) | ✅ |
+| `Alt+character key` | Meta key in the terminal: sends ESC + character (`Alt+B` / `Alt+F` move by word in bash; except characters typed with AltGr, `Alt+Space` and the numpad; on macOS per the "Option key as Meta" setting), see [Keyboard shortcuts](keyboard-shortcuts.md#alt-as-the-meta-key) | ✅ |
 | `Alt+Enter` | Open command completion | ✅ |
 | `Enter` / `Ctrl+R` | Reconnect after disconnection | ✅ |
 | `Ctrl+S` | Save in the remote editor | ✅ |
