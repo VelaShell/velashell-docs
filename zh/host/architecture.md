@@ -12,7 +12,7 @@
 | `VelaShell` | 桌面入口、DI 组合根、XAML 视图、VelaDock 停靠、全局样式与行为 | 所有层 |
 | `VelaShell.Presentation` | 跨层 ViewModel、连接 / 隧道工作流服务 | Core、Terminal |
 | `VelaShell.Controls` | 复用控件、设计令牌、内置 Cascadia Mono 字体 | Core（仅共享 UI 契约） |
-| `VelaShell.Terminal` | VT 引擎、自绘渲染控件、X/Y/ZMODEM 路由 | Core |
+| `VelaShell.Terminal` | VT 引擎、自绘渲染控件、ZMODEM 路由 | Core |
 | `VelaShell.Core` | 领域模型、服务契约、持久化抽象、协议引擎、本地化 | **谁都不依赖** |
 | `VelaShell.Infrastructure` | SSH / SFTP / FTP / 隧道实现、SonnetDB 持久化、代理、Gist 同步、插件管理与能力实现 | Core、Terminal（仅当适配器确实属于这里） |
 | `VelaShell.PluginHost` | 隔离插件的宿主进程 | **只依赖 SDK 契约** |
@@ -70,7 +70,7 @@ graph RL
 
 ```mermaid
 flowchart LR
-    SSH["SSH / ConPTY<br/>字节流"] --> Router["TerminalTransferRouter<br/>X/Y/ZMODEM 期间改道"]
+    SSH["SSH 字节流"] --> Router["ZModemTransferRouter<br/>SSH ZMODEM 期间改道"]
     Router --> Sink["Utf8Sink<br/>增量解码 · 可配编码"]
     Sink --> Parser["VtParser<br/>DEC ANSI 状态机"]
     Parser --> Emu["TerminalEmulator<br/>SGR · 模式 · 字符集 · 应答"]
@@ -78,7 +78,7 @@ flowchart LR
     Screen --> Sem["SemanticMatcher<br/>URL / IP / 错误 / 警告"]
     Sem --> Snap["渲染快照<br/>+ 行号 / 时间侧栏"]
     Snap --> Draw["VelaTerminalControl<br/>自绘 Avalonia Control"]
-    Router -.传输会话期间.-> Engine["Core/ZModem<br/>Core/XYModem"]
+    Router -.传输会话期间.-> Engine["Core/ZModem"]
 
     style Router fill:#7c4a03,color:#fff
     style Engine fill:#7c4a03,color:#fff
@@ -188,29 +188,24 @@ flowchart TD
 
 详见 [隧道功能规划.md](隧道功能规划.md)。
 
-## 4. 终端内文件传输（ZMODEM / XMODEM / YMODEM）
+## 4. 终端内文件传输（ZMODEM）
 
-`rz`/`sz`、`rb`/`sb`、`rx`/`sx` 三套协议**全部自己实现**，跨三个工程分布，协议中立契约共享：
+仅支持 ZMODEM（`rz` / `sz`），面向禁用 SFTP 的 SSH 堡垒机场景；XMODEM / YMODEM 保持不实现。默认关闭（零常态嗅探开销，避免非受信输出被动触发），支持在「设置 → 文件传输」全局启停以及在单条 SSH 连接的「SSH」页签按连接覆写（含 `ESCCTL` 全控制字符转义）。
 
 | 位置 | 内容 |
 | --- | --- |
-| `Core/FileTransfer/` | 共享契约：`IByteDuplex`、`IFileTransferSink / Source / Observer`、`FileTransferSession / Item`、CRC-16/XMODEM、ZFILE / YMODEM block-0 文件信息编解码、`TransferTrace` |
-| `Core/ZModem/` | ZMODEM 引擎（帧、ZDLE 转义、CRC-16/32、`ZModemSender` / `ZModemReceiver`），**只依赖 `IByteDuplex`** |
-| `Core/XYModem/` | XMODEM / XMODEM-1K / YMODEM / YMODEM-G 引擎（定长块、逐块 ACK/NAK） |
-| `Terminal/FileTransfer/` | `ZModemDetector`（输出流里嗅探 ZRQINIT / ZRINIT 引导）+ `TerminalTransferRouter`（坐在桥读循环与仿真器之间，会话期间把字节交给引擎，结束复位）+ `ShellStreamByteDuplex` |
-| `App/Services/FileTransfer/` | 文件源（上传）、落盘目录（下载）、进度上报 |
+| `Core/ZModem/` | 契约（`IZModemDuplex` / `IZModemSink` / `IZModemSource` / `IZModemObserver`）、CRC-16/32、`ZdleCodec`（含 `0x7F`/`0xFF` `ZRUB0`/`ZRUB1` 与 `@+CR` 转义）、帧读写器（忽略裸 `XON`/`XOFF`、校验二进制头与 CRC 里的 `ZRUB0`/`ZRUB1`）、`ZModemFileInfoCodec`（支持会话字符集）与 `ZModemSender` / `ZModemReceiver`（默认 1024B 子包、遵守对端 `ZRINIT` 窗口流控与 `ZDATA` 偏移核验） |
+| `Terminal/ZModem/` | `ZModemDetector`（零扣留 + 帧头 CRC16 校验）、`ZModemCommandParser`（`rz`/`sz` 短窗放宽）、`BridgeZModemDuplex` 与 `ZModemTransferRouter` |
+| `App/Services/ZModem/` | `ZModemFolderSink`（保留设备名/目录碰撞防护 + `.part` 原子提交）、`ZModemPickedFilesSource`、`ZModemTransferObserver`（100ms 节流对接传输悬浮面板） |
 
-**ZMODEM 自动接管**：引导序列在输出流里可识别。
-**XMODEM / YMODEM 只能手动发起**（命令面板 →「文件传输」）：链路上没有可识别的引导序列 ——
-`sb`/`sx` 静默等接收方的 `C`，`rb`/`rx` 发一个裸 `C` 与普通终端输出无从区分，任何自动检测都会误触发。
-先在远端敲命令，再点面板条目。
+关键架构约束：
 
-因为引擎只要一个 `IByteDuplex`，同一条路同时服务 SSH、本地 ConPTY 与插件提供的协议会话
-（Telnet / 串口）。排障置 `VELASHELL_TRANSFER_TRACE=1`（旧名 `VELASHELL_ZMODEM_TRACE=1` 仍可用）
-打印协议帧。
+- **仅限 SSH 交互式流**：通过 `IShellStreamWrapper.SupportsBinaryTransfer` 声明能力，只有 `ShellStreamWrapper` 返回 `true`；Windows ConPTY 及 Telnet/串口插件（存在控制台重绘、行规程改写或本地回显）默认不挂载。
+- **单写者出站与旁路冻结**：`BridgeZModemDuplex` 经 `SshTerminalBridge.WriteZModemAsync` 走桥唯一的 `_writeQueue` 写循环，满足 `VelaShell.Ssh` `PipeWriter` 单写者约束；会话期间冻结 `SendRaw`/`TrySendRaw`/`TrySendInjection`/`AntiIdle` 与普通击键（仅保留 `Ctrl+X`/`Ctrl+C` 中止）。
+- **日志与录制隔离**：路由前置在 `SshTerminalBridge.DataReceived` 之前，传输期间的原始二进制绝不写入会话日志或录制回放。
+- **诊断日志**：统一走 `AppLog.For("ZModem")`（`ILogger`），不另开独立日志写文件类。
 
-> ⚠️ **测试教训**：互操作期望值必须按 lrzsz `zm.c`/`zmodem.h` 与 ymodem.txt **手工构造**。
-> 用自家编码器生成期望值时，编解码同时错也照样全绿 —— CRC 双重增广的 bug 当初正是这么溜进来的。
+> ⚠️ **测试教训**：互操作期望值必须按 ZMODEM 规范与 lrzsz `zm.c`/`zmodem.h` 构造，并覆盖 CRC 内含 `0x7F`/`0xFF`、裸 `XON`/`XOFF`、`ZDATA` 错位重传、`CR + 0x8A + OO` 收尾与窗口流控。
 
 ## 5. 停靠与窗口壳
 
