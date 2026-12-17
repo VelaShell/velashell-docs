@@ -212,7 +212,9 @@ exported settings.
 | Send Interrupt ^C | `Ctrl+C` | Copies instead when the selection-copy option is on and text is selected |
 | Search Terminal Content | `Ctrl+F` | — |
 | Jump to the next match | `Enter` | Only while the search bar is open |
+| Jump to the next match | `F3` | Only while the search bar is open |
 | Jump to the previous match | `Shift+Enter` | Only while the search bar is open |
+| Jump to the previous match | `Shift+F3` | Only while the search bar is open |
 | Close the search bar | `Esc` | Only while the search bar is open |
 | Scroll back one page | `PageUp` | Main screen with scrollback only |
 | Scroll forward one page | `PageDown` | Main screen with scrollback only |

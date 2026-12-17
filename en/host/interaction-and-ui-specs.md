@@ -599,7 +599,9 @@ Asynchronous queries validate input generation and prefix. Old results cannot re
 
 ### 5.3 In-Terminal Search Bar
 
-- Triggered by the menu bar `search` button (§4A.2) or Ctrl+F. A search field slides in from the top of the terminal: input + previous/next + match count + close. Matches are highlighted and Enter jumps to the next match.
+- Triggered by the menu bar `search` button (§4A.2) or `Ctrl+F`, docked at the bottom of the terminal tab: search input (auto-prefilling a single-line terminal selection on open) + Match case (`Aa`) / Whole word (`ab`) / Regex (`.*`, with a 200 ms timeout and invalid-pattern indicator) + match count + brief wrap indicator + previous/next (`chevron-up`/`chevron-down`) + close.
+- **Start from current viewport (#921)**: anchors to the top visible row when opened (or after the user manually scrolls), selects the first match at or below that row, and wraps to the top when none remains below; incremental edits stay anchored without drifting; hits already visible in the viewport do not force a scroll; jumping to a match hidden in a folded block automatically unfolds it.
+- **Soft-wrap & live updates**: soft-wrapped logical lines are searched as a whole and counted as one match; while the bar is open, live output and scrollback eviction trigger a debounced background refresh that reconciles the active hit without pulling the user away from history; supports `Enter` / `F3` (next), `Shift+Enter` / `Shift+F3` (previous), and `Esc` (close).
 
 ---
 
