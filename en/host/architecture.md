@@ -13,7 +13,7 @@
 | `VelaShell` | Desktop entry point, DI composition root, XAML views, VelaDock docking, global styles and behaviours | every layer |
 | `VelaShell.Presentation` | Cross-layer ViewModels, connection / tunnel workflow services | Core, Terminal |
 | `VelaShell.Controls` | Reusable controls, design tokens, the bundled Cascadia Mono faces | Core (shared UI contracts only) |
-| `VelaShell.Terminal` | VT engine, self-drawn rendering control, X/Y/ZMODEM routing | Core |
+| `VelaShell.Terminal` | VT engine, self-drawn rendering control, ZMODEM routing | Core |
 | `VelaShell.Core` | Domain models, service contracts, persistence abstractions, protocol engines, localization | **nothing** |
 | `VelaShell.Infrastructure` | SSH / SFTP / FTP / tunnel implementations, SonnetDB persistence, proxying, Gist sync, plugin management and capabilities | Core, Terminal (only when an adapter genuinely belongs here) |
 | `VelaShell.PluginHost` | Host process for isolated plugins | **SDK contracts only** |
@@ -78,7 +78,7 @@ screen, and every stage in between can be replaced and unit-tested on its own:
 
 ```mermaid
 flowchart LR
-    SSH["SSH / ConPTY<br/>byte stream"] --> Router["TerminalTransferRouter<br/>diverted during X/Y/ZMODEM"]
+    SSH["SSH byte stream"] --> Router["ZModemTransferRouter<br/>diverted during SSH ZMODEM"]
     Router --> Sink["Utf8Sink<br/>incremental decode · configurable encoding"]
     Sink --> Parser["VtParser<br/>DEC ANSI state machine"]
     Parser --> Emu["TerminalEmulator<br/>SGR · modes · charsets · replies"]
@@ -86,7 +86,7 @@ flowchart LR
     Screen --> Sem["SemanticMatcher<br/>URL / IP / error / warning"]
     Sem --> Snap["render snapshot<br/>+ line-number / timestamp gutter"]
     Snap --> Draw["VelaTerminalControl<br/>self-drawn Avalonia Control"]
-    Router -.during a transfer session.-> Engine["Core/ZModem<br/>Core/XYModem"]
+    Router -.during a transfer session.-> Engine["Core/ZModem"]
 
     style Router fill:#7c4a03,color:#fff
     style Engine fill:#7c4a03,color:#fff
@@ -220,33 +220,24 @@ library switch, Tmds.Ssh exposed no counters at all, so the host had to listen a
 
 Details in [tunnel-feature-planning.md](tunnel-feature-planning.md).
 
-## 4. In-terminal file transfer (ZMODEM / XMODEM / YMODEM)
+## 4. In-terminal file transfer (ZMODEM)
 
-`rz`/`sz`, `rb`/`sb` and `rx`/`sx` are **all implemented from scratch**, spread across three projects
-and sharing protocol-neutral contracts:
+Only ZMODEM (`rz` / `sz`) is supported, targeting SSH bastion hosts where SFTP is disabled; XMODEM and YMODEM remain unsupported. It is disabled by default (zero sniffing overhead on the normal path and no unsolicited triggers from untrusted output), and can be toggled globally under Settings → File Transfer or overridden per SSH connection under the SSH section (including `ESCCTL` full control-character escaping).
 
 | Location | Contents |
 | --- | --- |
-| `Core/FileTransfer/` | Shared contracts: `IByteDuplex`, `IFileTransferSink / Source / Observer`, `FileTransferSession / Item`, CRC-16/XMODEM, the ZFILE / YMODEM block-0 file-info codec, `TransferTrace` |
-| `Core/ZModem/` | ZMODEM engine (frames, ZDLE escaping, CRC-16/32, `ZModemSender` / `ZModemReceiver`) — **depends only on `IByteDuplex`** |
-| `Core/XYModem/` | XMODEM / XMODEM-1K / YMODEM / YMODEM-G engine (fixed-size blocks, per-block ACK/NAK) |
-| `Terminal/FileTransfer/` | `ZModemDetector` (spots the ZRQINIT / ZRINIT lead-in in the output stream) + `TerminalTransferRouter` (sits between the bridge read loop and the emulator, hands bytes to the engine for the duration of a session, then resets) + `ShellStreamByteDuplex` |
-| `App/Services/FileTransfer/` | Upload file source, download folder sink, progress observer |
+| `Core/ZModem/` | Contracts (`IZModemDuplex` / `IZModemSink` / `IZModemSource` / `IZModemObserver`), CRC-16/32, `ZdleCodec` (including `0x7F`/`0xFF` `ZRUB0`/`ZRUB1` and `@+CR` escaping), frame/subpacket codecs (ignoring naked `XON`/`XOFF`, accepting `ZRUB0`/`ZRUB1` inside binary headers and CRCs), `ZModemFileInfoCodec` (session encoding aware), and `ZModemSender` / `ZModemReceiver` (1024-byte default subpackets, peer `ZRINIT` window flow control, and `ZDATA` offset validation) |
+| `Terminal/ZModem/` | `ZModemDetector` (zero holdover + header CRC16 verification), `ZModemCommandParser` (`rz`/`sz` relaxation window), `BridgeZModemDuplex`, and `ZModemTransferRouter` |
+| `App/Services/ZModem/` | `ZModemFolderSink` (reserved device-name & directory-collision guards + atomic `.part` commit), `ZModemPickedFilesSource`, and `ZModemTransferObserver` (100 ms throttled progress into the transfer panel) |
 
-**ZMODEM takes over automatically** — its lead-in is recognisable in the output stream.
-**XMODEM and YMODEM can only be started manually** (command palette → "File Transfer"): they have
-no lead-in on the wire. `sb`/`sx` wait silently for the receiver's `C`, and `rb`/`rx` emit a bare
-`C` that is indistinguishable from ordinary terminal output, so any auto-detection would misfire.
-Run the remote command first, then invoke the palette entry.
+Key architectural constraints:
 
-Because the engines need only an `IByteDuplex`, the same path serves SSH, local ConPTY and
-plugin-provided protocol sessions (Telnet, serial). Set `VELASHELL_TRANSFER_TRACE=1` (the
-historical `VELASHELL_ZMODEM_TRACE=1` still works) to dump protocol frames.
+- **Interactive SSH streams only**: gated by `IShellStreamWrapper.SupportsBinaryTransfer`, implemented as `true` only by `ShellStreamWrapper`. Windows ConPTY and Telnet/serial plugins (which rewrite console output, line endings, or local echo) are excluded by default.
+- **Single-writer outbound & side-write freeze**: `BridgeZModemDuplex` writes exclusively through `SshTerminalBridge.WriteZModemAsync` on the bridge's single `_writeQueue`, satisfying `VelaShell.Ssh`'s single-writer `PipeWriter` contract; during an active session `SendRaw`, `TrySendRaw`, `TrySendInjection`, `AntiIdle`, and normal keystrokes are frozen (only `Ctrl+X`/`Ctrl+C` cancel).
+- **Session log & recording isolation**: routing runs ahead of `SshTerminalBridge.DataReceived`, so raw transfer binary never pollutes session logs or recordings.
+- **Diagnostics**: uses `AppLog.For("ZModem")` (`ILogger`) rather than a separate file logger.
 
-> ⚠️ **Testing lesson**: interop expectations must be hand-built from lrzsz's `zm.c`/`zmodem.h` and
-> ymodem.txt. Generating expectations with your own encoder keeps the suite green even when encoder
-> and decoder are wrong in the same way — which is exactly how the double-CRC-augmentation bug got
-> in.
+> ⚠️ **Testing lesson**: interop expectations must be verified against the ZMODEM specification and lrzsz `zm.c`/`zmodem.h`, covering `0x7F`/`0xFF` inside CRCs, naked `XON`/`XOFF`, out-of-order `ZDATA` recovery, `CR + 0x8A + OO` teardown, and windowed flow control.
 
 ## 5. Docking and the window shell
 
