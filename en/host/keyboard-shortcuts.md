@@ -143,6 +143,7 @@ exported settings.
 | Command Palette | `app.palette` | `Ctrl+P` |
 | Close Tab | `session.close` | `Ctrl+W` |
 | Close all tabs | `session.close.all` | `Ctrl+Shift+W` |
+| Rename Tab | `tab.rename` | `Ctrl+Shift+R` |
 | Next Tab | `tab.next` | `Ctrl+Tab` |
 | Previous Tab | `tab.prev` | `Ctrl+Shift+Tab` |
 | Go to tab 1 … 8 | `tab.goto.1` … `tab.goto.8` | `Ctrl+Alt+1` … `Ctrl+Alt+8` |
@@ -181,6 +182,7 @@ exported settings.
 | --- | --- | --- |
 | Close Tab | `Ctrl+W` | — |
 | Close all tabs | `Ctrl+Shift+W` | — |
+| Rename Tab | `Ctrl+Shift+R` | Session tabs only; inline edit for the current connection |
 | Next Tab | `Ctrl+Tab` | — |
 | Previous Tab | `Ctrl+Shift+Tab` | — |
 | Go to tab 1 | `Ctrl+Alt+1` | — |
@@ -230,9 +232,9 @@ exported settings.
 | Reconnect After Disconnect (alternate) | `Ctrl+R` | Only while the session is disconnected |
 | Close a disconnected tab | `Esc` | Only while the session is disconnected |
 | Clear Screen | `Ctrl+Shift+K` | — |
-| Zoom in | `Ctrl+=` | — |
-| Zoom out | `Ctrl+-` | Takes ^_; to send it, use Ctrl+Shift+- |
-| Reset zoom | `Ctrl+0` | — |
+| Zoom in | `Ctrl+=` | Also accepts main-row Ctrl++ and numpad Ctrl++ |
+| Zoom out | `Ctrl+-` | Also accepts numpad Ctrl+-; takes ^_, so use Ctrl+Shift+- to send it |
+| Reset zoom | `Ctrl+0` | Also accepts numpad Ctrl+0 |
 
 ### Command Completion
 
