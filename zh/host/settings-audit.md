@@ -641,7 +641,7 @@ C-08 留下的「选择性导出」。导出原先是整份 `AppSettings`(只抹
   `profile-updated` / `profile-deleted`)、`settings`(`settings-changed`)、`credential`(`credential-created` / `-updated` / `-deleted`)。
 - **只记哪一块变了,不记值**:「设置变更」用上面同一份分类,只记哪几类变了;运行状态与迁移标记不算,所以退出时写窗口尺寸、
   云同步拉下来一样的数据都不留记录。连接配置按「名称 / 地址 / 登录凭据 / 其他设置」记块名,上次连接时间、目录收藏、置顶不算改动。
-- 设置变更会记到不少日常小操作:终端里 Ctrl+滚轮改字号、文件面板切列 / 显示隐藏文件、外部拉起勾「不再询问」都会各记一条。
+- 设置变更会记到不少日常小操作:文件面板切列 / 显示隐藏文件、外部拉起勾「不再询问」都会各记一条(终端字号缩放自 2026-12-18 #926 起改为运行期临时缩放,不再写回设置,也不再记入设置审计)。
 - 存储与保留期不变:仍是 `audit_log`,按「审计日志保留天数」(第九批)启动时清理。查看器加了时间段筛选与 CSV 导出(只读,不是设置项)。
 
 ### 2026-10-24 第十八批(失败自动重试接线)
@@ -861,3 +861,10 @@ Issue #854 要 CMD / PowerShell 的管理员本地终端,又不能像 Windows 11
 - **为什么要这一项**:#917 报 `Alt+B` / `Alt+F` 在 bash 里没反应 —— 终端原先对 `Alt+字符键` 什么都不发(Windows 上 Alt 组合不产生 TextInput)。现在 Windows / Linux 上 `Alt+字符键` 一律发 `ESC` + 字符,不设开关;macOS 的 Option 同时是打字符的键(`Option+B` = `∫`,德语布局的 `@` 是 `Option+L`),一律当 Meta 会让这些字符打不出来,所以只在 macOS 上给选择。
 - **默认 left 的取舍**:同 WezTerm,左 Option 给行编辑器、右 Option 打字符,两种需要都留了一只手;要「终端」App 的老行为选 `off`。
 - **编码规则**见[快捷键参考](快捷键参考.md#alt-键作-meta-键)「Alt 键作 Meta 键」。
+
+### 2026-12-18 终端字号缩放改为运行期临时缩放(#926)
+
+没有新增设置项,调整 `AppSettings.TerminalFontSize` 的写入边界与下发方式:
+
+- **不再由缩放覆写设置**:此前 `VelaTerminalControl.FontSizeChanged` 经 400ms 防抖把 `Ctrl+滚轮` / `Ctrl+=` / `Ctrl+-` 的缩放结果直接写回 `AppSettings.TerminalFontSize` 并刷新缓存,导致超过 400ms 后执行 `Ctrl+0` 或命令面板「重置字号」读到的基准值正是缩放后的字号,重置静默失效(#926)。现在缩放只调整当前活动标签的运行期显示字号,不再写回设置(因此也不再触发设置审计与云同步),`Ctrl+0` / 命令面板「重置字号」始终回到设置里的基准字号。
+- **基准字号与临时缩放分离**:`TerminalSettingsApplier` 改为调用 `VelaTerminalControl.SetBaseFontSize(settings.TerminalFontSize)`。保存其他无关设置(例如切换主题、右键切换侧栏行号、调整回滚行数等)导致 `TerminalFontSize` 未变化时,保留各标签当前的临时缩放;仅在首次下发或设置页显式修改 `TerminalFontSize` 时同步更新基准字号与当前显示字号。交互口径见[交互与界面规格](交互与界面规格.md#52-终端画布) §5.2。
