@@ -143,6 +143,7 @@ exported settings.
 | Command Palette | `app.palette` | `Ctrl+P` |
 | Close Tab | `session.close` | `Ctrl+W` |
 | Close all tabs | `session.close.all` | `Ctrl+Shift+W` |
+| Rename Tab | `tab.rename` | `Ctrl+Shift+R` |
 | Next Tab | `tab.next` | `Ctrl+Tab` |
 | Previous Tab | `tab.prev` | `Ctrl+Shift+Tab` |
 | Go to tab 1 … 8 | `tab.goto.1` … `tab.goto.8` | `Ctrl+Alt+1` … `Ctrl+Alt+8` |
@@ -181,6 +182,7 @@ exported settings.
 | --- | --- | --- |
 | Close Tab | `Ctrl+W` | — |
 | Close all tabs | `Ctrl+Shift+W` | — |
+| Rename Tab | `Ctrl+Shift+R` | Session tabs only; inline edit for the current connection |
 | Next Tab | `Ctrl+Tab` | — |
 | Previous Tab | `Ctrl+Shift+Tab` | — |
 | Go to tab 1 | `Ctrl+Alt+1` | — |
