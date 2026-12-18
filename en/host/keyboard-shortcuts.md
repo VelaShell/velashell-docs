@@ -230,9 +230,9 @@ exported settings.
 | Reconnect After Disconnect (alternate) | `Ctrl+R` | Only while the session is disconnected |
 | Close a disconnected tab | `Esc` | Only while the session is disconnected |
 | Clear Screen | `Ctrl+Shift+K` | — |
-| Zoom in | `Ctrl+=` | — |
-| Zoom out | `Ctrl+-` | Takes ^_; to send it, use Ctrl+Shift+- |
-| Reset zoom | `Ctrl+0` | — |
+| Zoom in | `Ctrl+=` | Also accepts main-row Ctrl++ and numpad Ctrl++ |
+| Zoom out | `Ctrl+-` | Also accepts numpad Ctrl+-; takes ^_, so use Ctrl+Shift+- to send it |
+| Reset zoom | `Ctrl+0` | Also accepts numpad Ctrl+0 |
 
 ### Command Completion
 
