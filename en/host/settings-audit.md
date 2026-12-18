@@ -720,8 +720,7 @@ every root-level property belongs to exactly one category):
   changed; runtime state and migration markers do not count, so writing the window size on exit or cloud sync pulling identical data leaves no
   entry. Profiles record block names — name / address / login credentials / other settings; the last-connected time, directory bookmarks and
   pinning are not changes.
-- Settings changes catch quite a few everyday actions: changing the font size with Ctrl+wheel in a terminal, switching columns or showing hidden
-  files in the file panel, ticking "Don't ask again" for an external launch each leave an entry.
+- Settings changes catch quite a few everyday actions: switching columns or showing hidden files in the file panel and ticking "Don't ask again" for an external launch each leave an entry (since 2026-12-18, #926, terminal font zoom is runtime-only and no longer writes settings or leaves an audit entry).
 - Storage and retention are unchanged: still `audit_log`, pruned at startup by "Audit log retention days" (ninth batch). The viewer gains a
   time-range filter and CSV export (read-only, not settings).
 
@@ -969,3 +968,10 @@ Local terminals used to be Windows ConPTY only; on Linux / macOS all the entry p
 - **Why it exists**: #917 reported that `Alt+B` / `Alt+F` did nothing in bash — the terminal used to send nothing for `Alt+character key` (on Windows an Alt chord produces no TextInput). On Windows and Linux `Alt+character key` now always sends `ESC` plus the character, with no switch; on macOS Option is also the key that types characters (`Option+B` = `∫`, and `@` is `Option+L` on a German layout), and treating it as Meta everywhere would make those characters impossible to type, so only macOS gets a choice.
 - **Why left by default**: as in WezTerm, the left Option key goes to the line editor and the right one types characters, so both needs keep a hand; choose `off` for the Terminal app's old behavior.
 - **Encoding rules**: see "Alt as the Meta key" in [Keyboard shortcuts](keyboard-shortcuts.md#alt-as-the-meta-key).
+
+### 2026-12-18 Terminal font zoom is runtime-only (#926)
+
+No new setting is added; this updates how `AppSettings.TerminalFontSize` is written and applied:
+
+- **Zoom no longer overwrites settings**: `VelaTerminalControl.FontSizeChanged` previously wrote `Ctrl+wheel` / `Ctrl+=` / `Ctrl+-` zoom changes back to `AppSettings.TerminalFontSize` after a 400ms debounce and refreshed the cached settings. Once 400ms passed, `Ctrl+0` or Command Palette "Reset zoom" read the already-overwritten zoomed size as its target and silently did nothing (#926). Zoom now adjusts only the active tab's runtime display size without writing back to settings (and therefore no longer triggers settings audit entries or cloud sync), so `Ctrl+0` and "Reset zoom" always return to the configured font size.
+- **Base font size separated from temporary zoom**: `TerminalSettingsApplier` now applies `VelaTerminalControl.SetBaseFontSize(settings.TerminalFontSize)`. When unrelated settings are saved (such as switching themes, toggling gutter options, or changing scrollback lines) and `TerminalFontSize` is unchanged, each tab keeps its temporary zoom; only the initial apply or an explicit `TerminalFontSize` change in Settings updates both the base and effective font size. See [Interaction and UI specs](interaction-and-ui-specs.md#52-terminal-canvas) §5.2.
