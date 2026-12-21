@@ -150,9 +150,10 @@ Docking/
   and use `ReparentingHost` in the content area for cached views. Tab strip = `ScrollViewer` (hidden scrollbar) +
   three overflow buttons (reuse `WidthOverflowConverter` and `tab-nav` styles; scrolling moves to code-behind,
   removing Dock's `ScrollViewerLineCommand`/converter).
-  (Added 2026-10-24: whether a horizontal strip sits at the top or the bottom follows the workspace-level
-  `DockWorkspace.TabsAtBottom` (the "Tab bar position" setting; every pane changes together), while left / right is still each
-  group's `TabsPosition` — which is why `DockTabsPosition` has no Bottom. Overflow is now judged by `TabStripOverflowConverter`
+  (Added 2026-10-24, extended to all four edges 2026-12-21, #933: `DockTabsPosition` covers `Top` / `Bottom` / `Left` / `Right`;
+  the workspace-level `DockWorkspace.DefaultTabsPosition` (the "Tab bar position" setting) drives all panes without a per-pane override
+  as well as newly split panes, while the context menu's "Tab Position" stores a per-pane override on `DockGroup` that clears when
+  switched back to the current default or matched on settings save. Overflow is now judged by `TabStripOverflowConverter`
   along the strip's axis — width for horizontal strips, height for vertical ones — and the mouse wheel, the scroll buttons and their
   enabled state use the same axis; vertical strips scroll `Offset.Y`, with the three buttons at the strip's foot. The strip's "+"
   only reports which pane through `DockWorkspaceControl.NewTabRequested(DockGroup)` (the pane is made active first, so the new
