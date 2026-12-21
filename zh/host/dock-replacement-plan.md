@@ -142,8 +142,9 @@ Docking/
   内容区用 `ReparentingHost` 挂缓存视图。标签条 = `ScrollViewer(隐藏滚条)` +
   溢出三连钮(复用 `WidthOverflowConverter` 与 `tab-nav` 样式,滚动改为代码后置,
   去掉 Dock 的 `ScrollViewerLineCommand`/转换器)。
-  (2026-10-24 补:横排的标签条停在顶部还是底部看工作区级的 `DockWorkspace.TabsAtBottom`
-  (设置「标签栏位置」,所有窗格一起变),左 / 右仍按各组的 `TabsPosition`;`DockTabsPosition` 因此没有 Bottom。
+  (2026-10-24 补,2026-12-21 #933 扩展到四边:`DockTabsPosition` 包含 `Top` / `Bottom` / `Left` / `Right`;
+  工作区级 `DockWorkspace.DefaultTabsPosition`(设置「标签栏位置」)决定所有未单独覆写的窗格与新拆分窗格的默认停靠边,
+  右键菜单「标签位置」在 `DockGroup` 上记按窗格覆写,选回当前默认或保存设置与之一致时恢复跟随默认。
   溢出判定换成 `TabStripOverflowConverter`,按排列轴取值 —— 横排比宽、纵排比高,滚轮、滚动钮与启用状态
   同一口径,纵排滚 `Offset.Y`,三连钮停在条底。标签条上的「+」只经 `DockWorkspaceControl.NewTabRequested(DockGroup)`
   报出是哪一格(触发前先把那格设为活动窗格,新文档按 §2.3 的落点规则落进去),新建什么由宿主决定;没人订阅时不显示。)
