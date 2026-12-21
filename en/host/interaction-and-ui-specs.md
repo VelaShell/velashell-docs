@@ -1434,7 +1434,7 @@ Since 2026-09-30 the dialog is a “protocol rail on the left + paged form on th
     color (color picker, see §14.3; no color = automatic, with a one-click reset at the bottom of the flyout; the tab icon is not here but under General → Organize), startup directory, keep-alive interval, and **anti-idle (s)**. There can only be one global setting, but
     machines are not alike — the bastion host speaks GBK while the dev box speaks UTF-8, and production tabs should be
     red at a glance. Those differences follow the machine; folded into one global switch they become an either/or.
-    Every item except anti-idle means “empty / `-1` = follow the global setting”.
+    Every item means “empty / `-1` = follow the global setting” (anti-idle joined the global-default model on 2026-12-21, #935).
     - **Anti-idle and keep-alive do not guard the same thing; they complement each other and cannot substitute for one
       another**: keep-alive is the SSH **protocol-level** heartbeat (`KeepAliveSeconds` →
       `SshConnectionOptions.KeepAlive`) and guards against NAT and firewalls quietly reclaiming an idle TCP
@@ -1446,12 +1446,14 @@ Since 2026-09-30 the dialog is a “protocol rail on the left + paged form on th
       full-screen programs (vim / less / htop) swallow it as a keypress — you come back after an hour to thirty spaces
       in front of your command, or to less already scrolled to the end of the file. `NUL` is discarded by the line
       discipline yet still refreshes the tty's read activity: there was input, and nothing happened.
-    - **Per session only, with no global switch** — unlike every other item in the group, its `null` means “off”, not
-      “follow the global setting”: only a specific few machines kick you for idling, and the injected byte does end up
-      in the peer's tty, so spraying it over every session only makes the rest carry a risk they never asked for. `0`
-      in the dialog = off, and it is normalized back to `null` on save so that a profile which never touched this item
-      is not left with a false “I set it, and I set it to off” trace. The 3600 s ceiling is **clamped in the model's
-      setter**, the same discipline as keep-alive.
+    - **Off globally by default + per-connection three-state override** (since 2026-12-21, #935): Settings → General →
+      Connection Defaults provides a global **Anti-idle interval (s)** (`General.AntiIdleSeconds`, default `0` = off,
+      range `0–3600`) shared by external launches (Xshell CLI), Quick Connect, and saved profiles without an override;
+      saving it **hot-applies immediately** to all currently open remote terminal sessions that have no per-connection
+      override (local terminals stay off and never receive NUL bytes). The profile dialog uses the same three-state rule
+      as keep-alive: `-1` is stored as `null` (follow global; existing untouched profiles need no migration), `0` is
+      stored as `0` (explicitly disables anti-idle for a NUL-sensitive host even when enabled globally), and positive
+      values store a custom interval; the 3600 s ceiling is **clamped in the model's setter**.
     - **It only fires when the session is genuinely idle**: the clock runs from the **last outbound write** (keystrokes,
       programmatic injection, and its own byte), not from the last injection. When the timer wakes up and finds the last
       keystroke too recent, it moves the alarm to the moment a full interval will have passed and goes back to sleep —
@@ -1460,11 +1462,9 @@ Since 2026-09-30 the dialog is a “protocol rail on the left + paged form on th
       error and a retransmit at best, a failed transfer at worst — the same reason keystrokes are held back during a
       transfer; and a transfer is traffic in itself, so the server does not consider the session idle anyway. The
       withheld injection is not dropped: it goes out as soon as sending is possible again.
-    - **Applies on reconnect too** (the same discipline as “Post-authentication command”): it is set from the session
-      profile when the transport is attached, so both the first connection and every reconnect get it — missing the
-      reconnect path shows up as “it starts kicking me again after a dropped connection”, and nobody connects that to
-      reconnecting. Changing the profile takes effect on the **next connection**, the same as the keep-alive field next
-      to it; a local terminal has no session profile, so not a single byte is ever sent there.
+    - **Applies on reconnect too** (the same discipline as “Post-authentication command”): resolved from the session
+      profile and global default when the transport is attached and on settings save, so first connection, reconnects,
+      and global hot-apply follow one rule; a local terminal has no session profile, so not a single byte is ever sent there.
   - **The SSH options and Forwarding pages** (`SessionProfile.Ssh` → `SshSessionOptions`): ssh-agent
     forwarding and X11 forwarding, **all off by default** (same as OpenSSH); obscure keystroke timing (since 2026-10-24, off
     by default, see below); plus the two algorithm negotiation options
