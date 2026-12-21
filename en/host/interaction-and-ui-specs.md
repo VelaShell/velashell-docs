@@ -869,8 +869,7 @@ died. The five cases below never reconnect on their own; the notice still shows,
 user’s call via “Reconnect” (the same principle as “a tunnel the user stopped by hand is never restarted”):
 
 - The user clicked “Disconnect” in the toolbar.
-- The user typed `exit` / `logout` on the remote, i.e. the remote shell exited on its own (on the wire: the
-  peer closed the channel normally).
+- The user typed `exit` / `logout` on the remote, i.e. the remote shell closed the channel cleanly with an explicit exit status shortly after interactive input (refined 2026-12-21, #934: after `CHANNEL_EOF`, wait briefly for channel close and exit status; a faulted connection, an `exit-signal` kill, a channel closed without an exit status, or an idle bastion / `TMOUT` close after ≥ 30 seconds with no interactive input is treated as an unexpected disconnect and still auto-reconnects).
 - A local terminal’s shell exited.
 - The very first connection never succeeded — authentication failures above all, where retrying just throws
   the same wrong password at the server a few more times.
