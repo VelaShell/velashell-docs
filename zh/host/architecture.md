@@ -530,7 +530,7 @@ Serilog 管道由 `DiagnosticLog.Initialize` 在 `Program.Main` 最开头挂进 
 
 不在这套里的：插件经 SDK 的 `IPluginLogger` 写（对外契约，宿主侧 `HostPluginLogger` 把它接进 `ILogger`，另落一份按插件的日志，见 [插件进程模型](../plugins/02-architecture.md)）；
 隔离插件宿主进程 `VelaShell.PluginHost` 只依赖 SDK，那里的 `Trace.WriteLine` 不收集；`VelaShell.Ssh` 与 `VelaShell.XServer` 两个库不写宿主日志，由宿主拿到结果后再记（如连接结束原因 `SshConnection.Completion`、X 服务端的 `X11ServerOptions.Log` 回调）；
-会话日志（终端原始输出）与传输记录是功能数据，不是诊断日志。
+会话日志（VT 处理后的纯文本输出）、会话录制（保留原始 VT 数据）与传输记录是功能数据，不是诊断日志。
 
 ## 相关文档
 
