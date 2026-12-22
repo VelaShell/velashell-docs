@@ -644,8 +644,8 @@ Outside this scheme: plugins log through the SDK's `IPluginLogger` (a public con
 into `ILogger` and keeps a per-plugin log, see the [plugin process model](../plugins/02-architecture.md)); the isolated plugin host
 process `VelaShell.PluginHost` depends on the SDK only, and its `Trace.WriteLine` output is not collected; the `VelaShell.Ssh` and
 `VelaShell.XServer` libraries do not write the host log, and the host records what they hand back (for example the end-of-connection
-reason from `SshConnection.Completion`, or the X server's `X11ServerOptions.Log` callback); session logs (raw
-terminal output) and transfer records are feature data, not diagnostic logs.
+reason from `SshConnection.Completion`, or the X server's `X11ServerOptions.Log` callback); session logs (VT-rendered plain-text
+terminal output), session recordings (raw VT data), and transfer records are feature data, not diagnostic logs.
 
 ## Related documents
 
