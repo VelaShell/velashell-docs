@@ -210,7 +210,7 @@ The following and §2.3a/§2.3b describe default approval behavior. Independent 
   confirmation on your desktop (source plugin, real target and full command filled in by the host; NOPASSWD is confirmed too)
   and then a sudo password prompt when needed; the password never passes through the external agent or the model. The plugin
   can neither forge nor skip that step, so it is this route's human approval. While the prompt is open the external agent sees
-  the task as `AwaitingUser` and should ask you to switch to VelaShell. A plain `sudo` inside an ordinary command has no
+  the task as `AwaitingUser` and should ask you to switch to VelaShell. If the user explicitly enables **Timed sudo auto-authentication** (off by default, 15 minutes by default, in **Settings → General → Privacy & Security** or via the checkbox on the first confirmation dialog), subsequent elevated commands on that same live SSH connection within the active window auto-approve without repeating the prompt (see [Interaction and UI Specs](../host/interaction-and-ui-specs.md) §14.8). A plain `sudo` inside an ordinary command has no
   terminal and fails as soon as sudo wants a password; the receipt's `hint` then points it at `elevated`. Non-elevated writes
   follow the previous point.
 - **"Read-only auto" lets through only `run_command`s whose shape is known not to change anything** (tightened on 2026-10-25): `sudo` always asks and
@@ -292,6 +292,11 @@ down the user's own Claude Code / Codex stops no attacker — only the user.
 | Empty | Unrestricted — byte-for-byte the pre-upgrade behaviour |
 | Non-empty, entries resolve | The matching machines are checked |
 | Non-empty, **nothing resolves** | Restricted with nothing checked = **no machine at all**, *not* a fallback to "allow everything" |
+
+### 2.5 Status bar connection indicator and live command monitor (2026-12-31)
+
+- **Live status bar indicator**: during `initialize`, the external MCP server parses `params.clientInfo` (`name` / `title` / `version`) into a normalized friendly client name (such as `Codex`, `Claude Code`, or `Cursor`). While at least one MCP session is active, the right side of the main window's status bar displays `MCP: Codex connected` (switching to accent `MCP: Codex · running` during tool execution, with `+N` when multiple clients are connected). Clicking opens a flyout showing each connected client's version, bound SSH target, and latest tool call, with per-client **Disconnect** (evicting its `Mcp-Session-Id`) and shortcuts to the live command monitor and MCP settings.
+- **AI / MCP Live Command Monitor**: the title bar pulse icon, the status bar flyout, and Command Palette `tools.aiMonitor` open the modeless `CommandMonitorWindow`. At the host `RemoteExecCapability` boundary, `RunAsync`, `StreamAsync`, and `StreamSudoAsync` calls from both the built-in AI assistant and the isolated MCP worker stream live lifecycle state and stdout/stderr lines tagged with source (`AI Assistant` / `MCP · <Client>`) and elevation (`ROOT` / `ROOT · Auto`), paired with live CPU, memory, disk, and network gauges for the selected job's target server and one-click SSH exec channel cancellation.
 
 ---
 
