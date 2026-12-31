@@ -321,6 +321,10 @@ The shared-password list that pops up against the cursor row when a password pro
 | Return from the filter box to the file list | `Enter` | Only while the filter box has focus |
 | Go back to the previous directory | `Alt+←` | While this pane has focus (not the input field) |
 | Go forward to the directory before going back | `Alt+→` | While this pane has focus (not the input field) |
+| Toggle check on highlighted entries | `Space` | File list of the upload picker |
+| Open the current directory filter box | `Ctrl+F` | Upload picker (not inside an input field) |
+| Go to the parent directory | `Alt+↑` | Upload picker (not inside an input field) |
+| Go to the parent directory | `Backspace` | Upload picker (not inside an input field) |
 
 ### File Operations
 
