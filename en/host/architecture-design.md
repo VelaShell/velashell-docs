@@ -71,7 +71,7 @@ Original record (historical; the `global.json` steps no longer apply): `11.0.100
 
 ### 2.2 Technology Stack (Keep the Current Stack to Avoid Unnecessary Migration)
 
-Avalonia 12.1.0 · ReactiveUI 23 / ReactiveUI.Avalonia 12 · **VelaDock docking** (`App/Docking/`, replaced Dock.Avalonia, see `docs/dock-replacement-plan.md`) · **Tmds.Ssh 0.23.0** (fully managed async-first SSH library, replaced SSH.NET; ProxyJump uses its native `SshProxy` chain) · Microsoft.Extensions.DependencyInjection · System.Text.Json · **SonnetDB.Core 3.0.1 (embedded multi-model database, the sole persistence engine)** · portable self-updater (`App/Services/Update/`, Velopack removed) · MSTest. **Do not add large dependencies**. Icons use **Avalonia's built-in `PathIcon` + Fluent/lucide geometry** (your #24).
+Avalonia 12.1.0 · ReactiveUI 23 / ReactiveUI.Avalonia 12 · **VelaDock docking** (`App/Docking/`, replaced Dock.Avalonia, see `docs/dock-replacement-plan.md`) · **Tmds.Ssh 0.23.0** (fully managed async-first SSH library, replaced SSH.NET; ProxyJump uses its native `SshProxy` chain) · Microsoft.Extensions.DependencyInjection · System.Text.Json · **SonnetDB.Core 5.4.0 (embedded multi-model database, the sole persistence engine)**. SonnetDB 5.4 uses a single `FileShare.None` lifecycle-lease contract. NFS and other network filesystems must provide reliable cross-process file-lock semantics, otherwise the host treats the database location as blocked · portable self-updater (`App/Services/Update/`, Velopack removed) · MSTest. **Do not add large dependencies**. Icons use **Avalonia's built-in `PathIcon` + Fluent/lucide geometry** (your #24).
 
 ---
 
